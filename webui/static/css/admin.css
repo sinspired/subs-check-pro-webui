@@ -30,6 +30,7 @@
 }
 
 :root {
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
   --bg: #ffffff;
   --fg: #111;
@@ -99,6 +100,7 @@
 }
 
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --bg: #121316;
   --fg: #e6e6e6;
   --card: #18191b;

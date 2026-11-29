@@ -3675,6 +3675,52 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     els.logoutBtn?.addEventListener('click', logoutHandler)
     els.logoutBtnMobile?.addEventListener('click', logoutHandler)
 
+
+    const syncSafariThemeChrome = t => {
+      const themeBg = t === 'dark' ? '#121316' : '#ffffff'
+      const nudgeBg = t === 'dark' ? '#121316fe' : '#fffffffe'
+
+      document.documentElement.style.colorScheme = t
+      document.documentElement.style.backgroundColor = themeBg
+      if (document.body) {
+        document.body.style.colorScheme = t
+        document.body.style.backgroundColor = themeBg
+      }
+
+      document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', t)
+
+      // 合并初始带 media 查询的 theme-color 标签，避免系统深浅色锁定手动切换结果
+      const themeMetas = Array.from(document.querySelectorAll('meta[name="theme-color"]'))
+      let themeMeta = themeMetas[0]
+      if (!themeMeta) {
+        themeMeta = document.createElement('meta')
+        themeMeta.name = 'theme-color'
+        document.head.appendChild(themeMeta)
+      } else {
+        for (let i = 1; i < themeMetas.length; i++) themeMetas[i].remove()
+        themeMeta.removeAttribute('media')
+      }
+
+      if (syncSafariThemeChrome._raf1) cancelAnimationFrame(syncSafariThemeChrome._raf1)
+      if (syncSafariThemeChrome._raf2) cancelAnimationFrame(syncSafariThemeChrome._raf2)
+
+      // 通过 meta 两帧微调与移动端 sticky header 短暂实色同步，促使 iOS 26+ Safari 立即重采样状态栏
+      const headerEl = document.querySelector('header')
+      themeMeta.setAttribute('content', nudgeBg)
+      if (headerEl && window.innerWidth <= 768) {
+        headerEl.style.backgroundColor = themeBg
+      }
+
+      syncSafariThemeChrome._raf1 = requestAnimationFrame(() => {
+        syncSafariThemeChrome._raf1 = 0
+        syncSafariThemeChrome._raf2 = requestAnimationFrame(() => {
+          syncSafariThemeChrome._raf2 = 0
+          themeMeta.setAttribute('content', themeBg)
+          if (headerEl) headerEl.style.backgroundColor = ''
+        })
+      })
+    }
+
     const applyTheme = t => {
       document.documentElement.setAttribute('data-theme', t)
       if (els.iconMoon) els.iconMoon.style.display = t === 'dark' ? '' : 'none'
@@ -3698,8 +3744,8 @@ import { initQuickPreview } from './cfg-quickpreview.js';
         window.WailsBridge?.SetStatusBarAppearance?.(t === 'dark')
       }
 
-      // 同步 theme-color
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#121316' : '#ffffff')
+      // 同步 Safari / 系统状态栏主题色与 color-scheme
+      syncSafariThemeChrome(t)
 
       if (codeMirrorView) {
         const val = codeMirrorView.state.doc.toString()
