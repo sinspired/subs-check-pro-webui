@@ -3570,34 +3570,48 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     els.analysisBtn?.addEventListener('click', handleOpenAnalysis);
     els.btnAnalysis?.addEventListener('click', handleOpenAnalysis);
 
+    let downloadingLogs = false
     els.downloadLogsBtnSide?.addEventListener('click', async () => {
-      // const r = await sfetch(API.logs)
-      // if (!r.ok) return
+      if (!sessionKey || downloadingLogs) return
+      downloadingLogs = true
+      try {
+        const r = await sfetch(`${API.logs}?full=1`)
+        let content = ''
 
-      // let lines = []
-      // const p = r.payload
-      // if (Array.isArray(p?.logs)) lines = p.logs.map(String)
-      // else if (typeof p?.logs === 'string') lines = p.logs.split('\n')
-      // else if (typeof p === 'string') lines = p.split('\n')
-      // else lines = [JSON.stringify(p)]
-      // if (!lines) return showToast('日志为空', 'warn')
-      // const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' })
+        if (r.ok) {
+          let lines = []
+          const p = r.payload
+          if (Array.isArray(p?.logs)) lines = p.logs.map(String)
+          else if (typeof p?.logs === 'string') lines = p.logs.split('\n')
+          else if (typeof p === 'string') lines = p.split('\n')
+          else if (p != null) lines = [JSON.stringify(p)]
 
-      const t = els.logContainer?.innerText || ''
-      if (!t) return showToast('日志为空', 'warn')
-      const blob = new Blob([t], { type: 'text/plain;charset=utf-8' })
+          content = lines
+            .filter(l => l !== '[暂无日志文件]' && l !== '[日志为空]')
+            .map(l => l.replace(/\x1b\[[0-9;]*m/g, ''))
+            .join('\n')
+            .trim()
+          if (!content) return showToast('日志为空', 'warn')
+        } else {
+          content = (els.logContainer?.innerText || '').trim()
+          if (!content) return showToast('获取日志失败', 'error')
+        }
 
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'subs-check-pro-logs.txt'
-      a.dataset.wailsNoIntercept = ''  // 豁免全局 Wails 拦截器
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      // 延迟 remove，确保下载触发后再清理（部分浏览器/WebView 需要）
-      setTimeout(() => { a.remove(); URL.revokeObjectURL(url) }, 500)
-      showToast('已开始下载日志', 'success')
+        const blob = new Blob([content + '\n'], { type: 'text/plain;charset=utf-8' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'subs-check-pro-logs.txt'
+        a.dataset.wailsNoIntercept = ''  // 豁免全局 Wails 拦截器
+        a.style.display = 'none'
+        document.body.appendChild(a)
+        a.click()
+        // 延迟 remove，确保下载触发后再清理（部分浏览器/WebView 需要）
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url) }, 500)
+        showToast('已开始下载日志', 'success')
+      } finally {
+        downloadingLogs = false
+      }
     })
 
     els.siderBarCheckupdate?.addEventListener('click', () => {
