@@ -34,7 +34,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
   const LOG_INTERVAL_FAST = 1000 // 检测中：日志刷新 1秒
   const LOG_INTERVAL_SLOW = 3000 // 空闲时：日志刷新 3秒
 
-  const MAX_LOG_LINES = 100
+  const MAX_LOG_LINES = 300
   const MAX_FAILURE_DURATION_MS = 10000
   const ACTION_CONFIRM_TIMEOUT_MS = 600000
 
@@ -1125,7 +1125,49 @@ import { initQuickPreview } from './cfg-quickpreview.js';
   }
 
   /**
-   *增量载入日志
+   * 提取本次/最近一次检测周期的展示日志，兼顾完整性与前端 DOM 性能
+   * @param {string[]} lines 后端返回的原始日志行
+   * @param {number} [maxLines=MAX_LOG_LINES] 最大展示行数上限
+   * @returns {string[]}
+   */
+  function extractDisplayLogs(lines, maxLines = MAX_LOG_LINES) {
+    if (!Array.isArray(lines) || lines.length === 0) return []
+
+    const isColdStart = l => l.includes('当前版本') && l.includes('Version=')
+    const isTaskStart = l => l.includes('手动触发检测') || l.includes('启动检测任务')
+    const isTaskEnd = l => l.includes('检测完成')
+
+    let startIdx = -1
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const line = lines[i]
+      if (isTaskStart(line)) {
+        startIdx = i
+        // 向前合并同批触发标志（如 手动触发检测 -> 启动检测任务）或冷启动首行
+        for (let j = i - 1; j >= 0; j--) {
+          const prev = lines[j]
+          if (isTaskEnd(prev)) break
+          if (isColdStart(prev)) {
+            startIdx = j
+            break
+          }
+          if (isTaskStart(prev)) {
+            startIdx = j
+          }
+        }
+        break
+      }
+      if (isColdStart(line)) {
+        startIdx = i
+        break
+      }
+    }
+
+    const sliced = startIdx > 0 ? lines.slice(startIdx) : lines
+    return sliced.length > maxLines ? sliced.slice(-maxLines) : sliced
+  }
+
+  /**
+   * 增量载入日志
    *
    * @param {*} IntervalRun
    * @return {*}
@@ -1144,13 +1186,14 @@ import { initQuickPreview } from './cfg-quickpreview.js';
       else if (typeof p === 'string') lines = p.split('\n')
       else lines = [JSON.stringify(p)]
 
-      const newTail = lines.slice(-MAX_LOG_LINES)
+      const rawTail = lines
+      const newTail = extractDisplayLogs(rawTail, MAX_LOG_LINES)
 
       if (lastLogLines.length === 0) {
         lastLogLines = newTail
         renderLogLines(lastLogLines, IntervalRun)
         if (!lastCheckInfo) {
-          const parsed = parseCheckResultFromLogs(newTail)
+          const parsed = parseCheckResultFromLogs(rawTail)
           if (parsed) {
             lastCheckInfo = parsed
             showLastCheckResult(parsed)
@@ -1162,7 +1205,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
       const oldStr = lastLogLines.join('\n')
       const newStr = newTail.join('\n')
 
-      // 内容无任何变化，直接跳过（解决空闲时每3秒重建DOM与堆积rAF问题）
+      // 内容无任何变化，直接跳过
       if (newStr === oldStr) {
         return
       }
@@ -1186,7 +1229,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
         if (added.length > 0) {
           appendLogLines(added)
           if (added.some(line => line.includes('检测完成'))) {
-            const parsed = parseCheckResultFromLogs(newTail)
+            const parsed = parseCheckResultFromLogs(rawTail)
             if (parsed) {
               lastCheckInfo = parsed
               showLastCheckResult(parsed)
