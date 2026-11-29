@@ -96,6 +96,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     versionLogin: $(`#version-login`),
     toggleBtn: $('#btnToggleCheck'),
     logsCardTitle: $('#logsCardTitle'),
+    downloadLogsBtn: $('#downloadLogsBtn'),
     clearLogsBtn: $(`#clearLogsBtn`),
     refreshLogsBtn: $('#refreshLogs'),
     saveCfgBtn: $('#saveCfg'),
@@ -956,6 +957,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
 
       if (checking) {
         els.logsCardTitle.classList.add('hidden')
+        els.downloadLogsBtn?.classList.add('hidden')
         els.clearLogsBtn.classList.add('hidden')
         els.refreshLogsBtn.classList.add('hidden')
         const processed = d.progress || 0
@@ -1059,6 +1061,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
 
       } else {
         els.logsCardTitle.classList.remove('hidden')
+        els.downloadLogsBtn?.classList.remove('hidden')
         els.clearLogsBtn.classList.remove('hidden')
         els.refreshLogsBtn.classList.remove('hidden')
         // ==================== 空闲状态 ====================
@@ -2483,6 +2486,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     }
     ;[
       els.toggleBtn,
+      els.downloadLogsBtn,
       els.clearLogsBtn,
       els.refreshLogsBtn,
       els.saveCfgBtn,
@@ -3571,7 +3575,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     els.btnAnalysis?.addEventListener('click', handleOpenAnalysis);
 
     let downloadingLogs = false
-    els.downloadLogsBtnSide?.addEventListener('click', async () => {
+    const handleDownloadLogs = async () => {
       if (!sessionKey || downloadingLogs) return
       downloadingLogs = true
       try {
@@ -3606,13 +3610,17 @@ import { initQuickPreview } from './cfg-quickpreview.js';
         a.style.display = 'none'
         document.body.appendChild(a)
         a.click()
-        // 延迟 remove，确保下载触发后再清理（部分浏览器/WebView 需要）
-        setTimeout(() => { a.remove(); URL.revokeObjectURL(url) }, 500)
+        a.remove()
+        // 延长释放时间，确保 iOS Safari 弹出下载确认框期间 Blob URL 依然有效
+        setTimeout(() => URL.revokeObjectURL(url), 30000)
         showToast('已开始下载日志', 'success')
       } finally {
         downloadingLogs = false
       }
-    })
+    }
+
+    els.downloadLogsBtnSide?.addEventListener('click', handleDownloadLogs)
+    els.downloadLogsBtn?.addEventListener('click', handleDownloadLogs)
 
     els.siderBarCheckupdate?.addEventListener('click', () => {
       if (window.__WAILS_GUI?.baseURL) {

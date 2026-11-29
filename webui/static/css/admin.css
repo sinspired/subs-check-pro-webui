@@ -2316,8 +2316,9 @@ img.link-icon {
   flex-direction: column;
 }
 
-/* ── 日志折叠按钮：大屏默认隐藏 ── */
-.logs-collapse-btn {
+/* ── 日志折叠 / 小屏下载按钮：大屏默认隐藏 ── */
+.logs-collapse-btn,
+.logs-download-btn {
   display: none;
 }
 
@@ -3728,6 +3729,7 @@ img.link-icon {
 
   .logsCard .title-text.hidden,
   .editorCard .title-text.hidden,
+  #downloadLogsBtn.hidden,
   #clearLogsBtn.hidden,
   #refreshLogs.hidden {
     display: none;
@@ -3739,8 +3741,9 @@ img.link-icon {
     overflow-y: auto;
   }
 
-  /* 小屏显示折叠按钮 */
-  .logs-collapse-btn {
+/* 小屏显示折叠与下载日志按钮 */
+  .logs-collapse-btn,
+  .logs-download-btn {
     display: inline-flex;
   }
 
