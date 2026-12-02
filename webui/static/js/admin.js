@@ -920,7 +920,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
       window.__scp_singboxExtra = d.singboxExtra || '';
       window.__scp_singboxLatest = d.singboxLatest || '';
 
-      // 运行中若修改并保存了 subStorePublicUrl，静默失效缓存并重新探测
+      // 检测中若修改并保存了 subStorePublicUrl，静默失效缓存并重新探测
       if (prevPublicUrl !== undefined && prevPublicUrl !== nextPublicUrl && getBaseUrl._prefetchPromise) {
         getBaseUrl._cacheExpire = 0;
         prefetchShareDomain(true).catch(() => { });
@@ -995,7 +995,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
 
           // 渲染进度条与基础文本
           updateProgress(
-            d.stepName || "进度",
+            d.stepName || "检测中",
             total,
             processed,
             d.available || 0,
@@ -1097,7 +1097,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
         }
 
         updateProgress(
-          d.stepName || "进度",
+          d.stepName || "检测中",
           d.proxyCount || 0,
           d.progress || 0,
           d.available || 0,
@@ -1367,7 +1367,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
           els.statusEl.className = 'muted status-label status-process';
 
         } else if (etaText) {
-          els.statusEl.innerHTML = `${checking_SPINNER}<span>运行中, 预计剩余: ${etaText}</span>`
+          els.statusEl.innerHTML = `${checking_SPINNER}<span>检测中, 预计剩余: ${etaText}</span>`
           els.statusEl.className = 'muted status-label status-checking'
         } else {
           // stage 模式：eta=0 且仍在检测，只显示 spinner + 阶段名
