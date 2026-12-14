@@ -73,7 +73,6 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     }
   }
 
-  const THEME_KEY = 'scp_theme'
 
   // ==================== DOM 元素缓存 ====================
   const $ = s => document.querySelector(s)
@@ -129,8 +128,10 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     sidebarThemeToggle: $('#sidebarThemeToggle'),
     iconMoon: $('#iconMoon'),
     iconSun: $('#iconSun'),
+    iconSystem: $('#iconSystem'),
     sidebarIconMoon: $('#sidebarIconMoon'),
     sidebarIconSun: $('#sidebarIconSun'),
+    sidebarIconSystem: $('#sidebarIconSystem'),
     projectMenu: $('#projectMenu'),
     githubMenuBtn: $('#githubMenuBtn'),
     dockerMenuBtn: $('#dockerMenuBtn'),
@@ -192,16 +193,20 @@ import { initQuickPreview } from './cfg-quickpreview.js';
 
   /* ── 解锁平台品牌色映射 ── */
   const PLATFORM_COLORS = {
-    'Netflix': 'var(--unlock-netflix)',
-    'YouTube': 'var(--unlock-youtube)',
-    'Disney+': 'var(--unlock-disney)',
-    'TikTok': 'var(--unlock-tiktok)',
+    'Netflix': 'var(--unlock-netflix)', 'netflix': 'var(--unlock-netflix)',
+    'YouTube': 'var(--unlock-youtube)', 'youtube': 'var(--unlock-youtube)',
+    'Disney+': 'var(--unlock-disney)', 'disney': 'var(--unlock-disney)', 'disney+': 'var(--unlock-disney)',
+    'TikTok': 'var(--unlock-tiktok)', 'tiktok': 'var(--unlock-tiktok)',
     'GPT+': 'var(--unlock-gpt)',
     'GPT': 'var(--unlock-gpt)',
-    'Gemini': 'var(--unlock-gemini)',
-    'Copilot': 'var(--unlock-copilot)',
+    'Gemini': 'var(--unlock-gemini)', 'gemini': 'var(--unlock-gemini)',
+    'Copilot': 'var(--unlock-copilot)', 'copilot': 'var(--unlock-copilot)', 'Copilotˀ': 'var(--unlock-copilot)',
     'iprisk': 'var(--unlock-iprisk)',
+    'x': 'var(--unlock-x)',
     'openai': 'var(--unlock-openai)',
+    'Spotify': 'var(--unlock-spotify)', 'spotify': 'var(--unlock-spotify)',
+    'Muse': 'var(--unlock-muse)', 'muse': 'var(--unlock-muse)', 'Muse AI': 'var(--unlock-muse)',
+    'Claude': 'var(--unlock-claude)', 'claude': 'var(--unlock-claude)', 'Claudeˀ': 'var(--unlock-claude)',
   };
 
   function platformColor(name, category = 'media') {
@@ -1736,8 +1741,9 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     const info = data.check_info || {};
     const global = data.global_analysis || {};
     const rawSummary = data.summary || "";
+    const configuredPlatforms = Array.isArray(data.configured_platforms) ? data.configured_platforms : (Array.isArray(info.configured_platforms) ? info.configured_platforms : (Array.isArray(global.configured_platforms) ? global.configured_platforms : []));
 
-    if (!global.alive_count && !rawSummary) {
+    if (!global.alive_count && !rawSummary && !configuredPlatforms.length) {
       summaryCard.style.display = 'none';
       summaryCard.innerHTML = "";
       return;
@@ -1761,16 +1767,30 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     const checked = parseCount(info.check_count_raw);
     const passRate = checked > 0 ? Math.min(100, aliveCount / checked * 100) : 0;
 
-    // 解锁解析
-    const mediaRaw = rawSummary.match(/流媒体解锁: \[(.*?)\]/)?.[1] || "";
-    const aiRaw = rawSummary.match(/AI 解锁\[(.*?)\]/)?.[1] || "";
-    const parseUnlock = raw => raw
-      ? raw.split(',').map(s => s.trim()).filter(Boolean)
-        .map(item => { const [name, count] = item.split(':').map(s => s.trim()); return name && count ? { name, count } : null; })
-        .filter(Boolean)
-      : [];
-    const mediaList = parseUnlock(mediaRaw);
-    const aiList = parseUnlock(aiRaw);
+    // 解锁状态直接读取 subs-analysis.yaml 的结构化 platform_results。
+    // summary 文本只保留 Top 项（流媒体最多 7 项、AI 最多 5 项），不能用于完整展示。
+    const platformResults = global.platform_results || {};
+    const platformOrder = [
+      'GPT+', 'GPT',
+      'Claude', 'Claudeˀ', 'Gemini', 'Geminiˀ', 'Copilot', 'Copilotˀ', 'Muse AI', 'YouTube', 'Netflix', 'Disney+', 'TikTok', 'Spotify', 'X'
+    ];
+    const mediaList = platformOrder
+      .filter(name => Number(platformResults[name] || 0) > 0)
+      .map(name => ({ name, count: Number(platformResults[name]) }));
+
+    // 兼容旧版报告：仅在没有结构化 platform_results 时回退解析 summary。
+    if (!Object.keys(platformResults).length) {
+      const mediaRaw = rawSummary.match(/流媒体\/社交解锁: \[(.*?)\]/)?.[1]
+        || rawSummary.match(/流媒体解锁: \[(.*?)\]/)?.[1] || "";
+      const aiRaw = rawSummary.match(/AI 解锁\[(.*?)\]/)?.[1] || "";
+      const parseUnlock = raw => raw
+        ? raw.split(',').map(item => {
+          const match = item.trim().match(/^(.*?):\s*(\d+)$/);
+          return match ? { name: match[1].trim(), count: Number(match[2]) } : null;
+        }).filter(item => item && item.name !== 'OpenAI')
+        : [];
+      mediaList.push(...parseUnlock(mediaRaw), ...parseUnlock(aiRaw));
+    }
 
     // ── 胶囊辅助 ──────────────────────────────────────────────────
     const chip = (label, value, colorVar = '--fg') =>
@@ -1807,14 +1827,14 @@ import { initQuickPreview } from './cfg-quickpreview.js';
     ${chip('VPS', vpsVal.toFixed(1) + '%' + (vpsTotal ? ' · ' + vpsTotal : ''), '--chip-vps')}
     </div>`;
 
-    const unlockChips = [
-      ...mediaList.map(u => unlockChip(u.name, u.count, platformColor(u.name, 'media'))),
-      ...aiList.map(u => unlockChip(u.name, u.count, platformColor(u.name, 'ai'))),
-    ].join('');
+    const unlockChips = mediaList
+      .map(u => unlockChip(u.name, u.count, platformColor(u.name, 'media')))
+      .join('');
 
-    const row3 = unlockChips
-      ? `<div class="smr-group"><div class="smr-group-title">解锁状态</div><div class="smr-chip-row">${unlockChips}</div></div>`
+    const unlockRow = unlockChips
+      ? `<div class="smr-group"><div class="smr-group-title">解锁状态</div><div class="smr-chip-row smr-unlock-chip-row">${unlockChips}</div></div>`
       : '';
+    const row3 = unlockRow;
 
     // ── CHEVRON ───────────────────────────────────────────────────
     const CHEVRON_SVG = `<svg class="smr-sub-chevron" viewBox="0 0 24 24" fill="none"
@@ -1924,6 +1944,69 @@ import { initQuickPreview } from './cfg-quickpreview.js';
       ${miniProtoHTML}
     </div>` : '';
 
+    function closeIpRiskSegments() {
+      document.querySelectorAll('.ip-risk-segment.is-open').forEach(item => item.classList.remove('is-open'));
+      const active = document.activeElement;
+      if (active && active.classList && active.classList.contains('ip-risk-segment')) active.blur();
+    }
+
+    function ensureIpRiskDismissHandlers() {
+      if (window.__ipRiskDismissBound) return;
+      window.__ipRiskDismissBound = true;
+
+      // 点击分段条以外的任意位置时关闭；点击其他分段则由其 click 事件切换。
+      document.addEventListener('pointerdown', event => {
+        if (!event.target.closest || !event.target.closest('.ip-risk-indicator')) closeIpRiskSegments();
+      }, true);
+
+      // 页面滚动、触屏滑动时关闭，避免提示框悬停在不相关的位置。
+      document.addEventListener('scroll', closeIpRiskSegments, true);
+      document.addEventListener('touchmove', closeIpRiskSegments, { capture: true, passive: true });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeIpRiskSegments();
+      });
+    }
+
+    function previewIpRiskSegment(segment) {
+      ensureIpRiskDismissHandlers();
+      segment.parentElement.querySelectorAll('.ip-risk-segment').forEach(item => {
+        if (item !== segment) item.classList.remove('is-open');
+      });
+    }
+
+    function toggleIpRiskSegment(segment) {
+      ensureIpRiskDismissHandlers();
+      const parent = segment.parentElement;
+      const wasOpen = segment.classList.contains('is-open');
+      parent.querySelectorAll('.ip-risk-segment').forEach(item => item.classList.remove('is-open'));
+      if (!wasOpen) segment.classList.add('is-open');
+    }
+
+    // IP 风险分段条：每段独立显示自身数据，避免一次展示整组分布。
+    const ipRisk = global.ip_risk || {};
+    const ipRiskDistribution = ipRisk.score_distribution || {};
+    const ipRiskBuckets = [
+      { label: '0–19', meaning: '低风险', min: 0, max: 19, color: '#16a34a' },
+      { label: '20–39', meaning: '较低风险', min: 20, max: 39, color: '#84a90b' },
+      { label: '40–59', meaning: '中等风险', min: 40, max: 59, color: '#d6a329' },
+      { label: '60–79', meaning: '较高风险', min: 60, max: 79, color: '#ea8a24' },
+      { label: '80–100', meaning: '高风险', min: 80, max: 100, color: '#dc4545' },
+    ];
+    const riskTotal = Number(ipRisk.scored_count || 0);
+    const riskCounts = ipRiskBuckets.map(bucket => Object.entries(ipRiskDistribution).reduce((sum, [score, value]) => {
+      const numericScore = Number.parseFloat(String(score).replace('%', '').trim());
+      return Number.isFinite(numericScore) && numericScore >= bucket.min && numericScore <= bucket.max
+        ? sum + Math.max(0, Number(value) || 0) : sum;
+    }, 0));
+    const ipRiskHTML = riskTotal > 0 ? `
+      <div class="ip-risk-indicator" role="group" aria-label="IP 风险分布">
+        ${ipRiskBuckets.map((bucket, i) => riskCounts[i] > 0 ? `
+          <button type="button" class="ip-risk-segment" style="flex-basis:${(riskCounts[i] / riskTotal * 100).toFixed(3)}%;background:${bucket.color}"
+            aria-label="${bucket.label}，${bucket.meaning}，${riskCounts[i]} 个，占 ${(riskCounts[i] / riskTotal * 100).toFixed(1)}%"
+            onmouseenter="previewIpRiskSegment(this)" onfocus="previewIpRiskSegment(this)" onclick="toggleIpRiskSegment(this)">
+            <span class="ip-risk-tooltip" role="tooltip"><strong>${bucket.label} · ${bucket.meaning}</strong><span>${riskCounts[i]} 个节点（${(riskCounts[i] / riskTotal * 100).toFixed(1)}%）</span><small>分数越低越干净：0% 低风险，100% 高风险。仅供参考！</small></span>
+          </button>` : '').join('')}
+      </div>` : '';
     // ── 注入 HTML ─────────────────────────────────────────────────
     summaryCard.innerHTML = `
     <div class="summary-toggle-header" id="summaryToggleBtn">
@@ -1945,6 +2028,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
 
     <div class="summary-content-wrapper">
       <div class="tip-content">
+        ${ipRiskHTML}
         <div class="smr-group">
           <div class="smr-group-title">检测参数</div>
           ${row1}
@@ -3729,44 +3813,56 @@ import { initQuickPreview } from './cfg-quickpreview.js';
       })
     }
 
-    const applyTheme = t => {
-      document.documentElement.setAttribute('data-theme', t)
-      if (els.iconMoon) els.iconMoon.style.display = t === 'dark' ? '' : 'none'
-      if (els.iconSun) els.iconSun.style.display = t === 'light' ? '' : 'none'
+    const themeMedia = window.matchMedia('(prefers-color-scheme: dark)')
+    let themePreference = 'auto'
 
-      if (els.sidebarIconMoon) els.sidebarIconMoon.style.display = t === 'dark' ? '' : 'none'
-      if (els.sidebarIconSun) els.sidebarIconSun.style.display = t === 'light' ? '' : 'none'
-
-      if (els.themeToggleBtn) {
-        els.themeToggleBtn.title =
-          t === 'dark' ? '切换到浅色模式' : '切换到深色模式'
+    function resolveTheme(preference) {
+      if (preference === 'auto' || !preference) {
+        return themeMedia.matches ? 'dark' : 'light'
       }
+      return preference
+    }
 
+    const themePreferenceLabel = preference => ({ auto: '系统', light: '浅色', dark: '深色' }[preference] || '系统')
+
+    const applyTheme = preference => {
+      themePreference = ['auto', 'light', 'dark'].includes(preference) ? preference : 'auto'
+      const effectiveTheme = resolveTheme(themePreference)
+      document.documentElement.setAttribute('data-theme', effectiveTheme)
+      document.documentElement.setAttribute('data-theme-preference', themePreference)
+      if (els.iconMoon) els.iconMoon.style.display = themePreference === 'dark' ? '' : 'none'
+      if (els.iconSun) els.iconSun.style.display = themePreference === 'light' ? '' : 'none'
+      if (els.iconSystem) els.iconSystem.style.display = themePreference === 'auto' ? '' : 'none'
+      const preferenceLabelEl = document.getElementById('themePreferenceLabel')
+      if (preferenceLabelEl) preferenceLabelEl.textContent = themePreferenceLabel(themePreference)
+
+      if (els.sidebarIconMoon) els.sidebarIconMoon.style.display = themePreference === 'dark' ? '' : 'none'
+      if (els.sidebarIconSun) els.sidebarIconSun.style.display = themePreference === 'light' ? '' : 'none'
+      if (els.sidebarIconSystem) els.sidebarIconSystem.style.display = themePreference === 'auto' ? '' : 'none'
+
+      const title = `当前：${themePreferenceLabel(themePreference)}主题（${effectiveTheme === 'dark' ? '深色' : '浅色'}），点击切换`
+      if (els.themeToggleBtn) {
+        els.themeToggleBtn.title = title
+        els.themeToggleBtn.setAttribute('aria-label', title)
+      }
       if (els.sidebarThemeToggle) {
-        els.sidebarThemeToggle.title =
-          t === 'dark' ? '切换到浅色模式' : '切换到深色模式'
+        els.sidebarThemeToggle.title = title
+        els.sidebarThemeToggle.setAttribute('aria-label', title)
       }
 
       if (window.__WAILS_ANDROID_GUI && window.WailsBridge) {
-        // 同步系统状态栏图标颜色（安卓/iOS 原生调用）
-        window.WailsBridge?.SetStatusBarAppearance?.(t === 'dark')
+        window.WailsBridge?.SetStatusBarAppearance?.(effectiveTheme === 'dark')
       }
 
-      // 同步 Safari / 系统状态栏主题色与 color-scheme
-      syncSafariThemeChrome(t)
+      syncSafariThemeChrome(effectiveTheme)
 
       if (codeMirrorView) {
         const val = codeMirrorView.state.doc.toString()
         codeMirrorView.destroy()
-        codeMirrorView = window.CodeMirror.createEditor(
-          els.configEditor,
-          val,
-          t
-        )
+        codeMirrorView = window.CodeMirror.createEditor(els.configEditor, val, effectiveTheme)
       }
     }
 
-    // ── 主题初始化（从服务端读取） ──
     async function fetchTheme() {
       try {
         const r = await fetch('/admin/theme')
@@ -3774,47 +3870,40 @@ import { initQuickPreview } from './cfg-quickpreview.js';
         return d.theme || 'auto'
       } catch { return 'auto' }
     }
-    async function saveTheme(t) {
+    async function saveTheme(preference) {
       fetch('/admin/theme', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ theme: t })
+        body: JSON.stringify({ theme: preference })
       }).catch(() => { })
     }
-    function resolveTheme(t) {
-      if (t === 'auto' || !t) {
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-      }
-      return t
+
+    let themeUserChanged = false
+    const cycleTheme = () => {
+      themeUserChanged = true
+      const order = ['auto', 'light', 'dark']
+      const next = order[(order.indexOf(themePreference) + 1) % order.length]
+      applyTheme(next)
+      saveTheme(next)
+      showToast(`主题已切换为${themePreferenceLabel(next)}`, 'info')
     }
 
-    fetchTheme().then(t => applyTheme(resolveTheme(t)))
+    fetchTheme().then(preference => { if (!themeUserChanged) applyTheme(preference) })
 
-    els.themeToggleBtn?.addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'
-      applyTheme(next)
-      saveTheme(next)
-    })
+    // 跟随系统时，设备外观变化会立即更新页面，不改写已保存的 auto 偏好。
+    const onSystemThemeChange = () => {
+      if (themePreference === 'auto') applyTheme('auto')
+    }
+    if (themeMedia.addEventListener) themeMedia.addEventListener('change', onSystemThemeChange)
+    else themeMedia.addListener?.(onSystemThemeChange)
 
-    els.themeToggleBtn?.addEventListener('dblclick', () => {
-      saveTheme('auto')
-      const sys = resolveTheme('auto')
-      applyTheme(sys)
-      showToast('主题已重置为系统默认', 'info')
-    })
-
-    els.sidebarThemeToggle?.addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'
-      applyTheme(next)
-      saveTheme(next)
-    })
-
-
-    els.sidebarThemeToggle?.addEventListener('dblclick', () => {
-      saveTheme('auto')
-      const sys = resolveTheme('auto')
-      applyTheme(sys)
-      showToast('主题已重置为系统默认', 'info')
+    els.themeToggleBtn?.addEventListener('click', cycleTheme)
+    els.sidebarThemeToggle?.addEventListener('click', cycleTheme)
+    window.addEventListener('scp-theme-preference-change', event => {
+      const preference = event.detail
+      if (!['auto', 'light', 'dark'].includes(preference)) return
+      themeUserChanged = true
+      applyTheme(preference)
     })
 
     // 分享菜单逻辑

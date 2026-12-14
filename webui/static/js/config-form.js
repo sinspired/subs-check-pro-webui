@@ -82,13 +82,17 @@ const MINI_PROTO_INFO = {
 const MINI_PLATFORM_INFO = {
   iprisk: { name: 'IPRisk', desc: '检测节点 IP 的欺诈风险度与纯净度，标记高危节点。', tag: 'IP 分析', color: 'var(--unlock-iprisk, #f97316)' },
   openai: { name: 'OpenAI (ChatGPT)', desc: '检测节点是否原生解锁 ChatGPT 网页版及 API 服务。', tag: 'AI 服务', color: 'var(--unlock-openai, #10a37f)' },
+  claude: { name: 'Claude', desc: '检测 Anthropic Claude 服务的网页/API 可访问性及区域限制。', tag: 'AI 服务', color: 'var(--unlock-claude, #c15f3c)' },
   gemini: { name: 'Google Gemini', desc: '检测节点是否支持 Google Gemini / Workspace AI 服务。', tag: 'AI 服务', color: 'var(--unlock-gemini, #47be0c)' },
   copilot: { name: 'Microsoft Copilot', desc: '检测节点是否解锁微软 Copilot / New Bing 服务。', tag: 'AI 服务', color: 'var(--unlock-copilot, #a84ddf)' },
+  muse: { name: 'Muse', desc: '检测 Muse 服务的可访问性与区域解锁状态。', tag: '平台检测', color: 'var(--unlock-muse, #d97706)' },
   youtube: { name: 'YouTube', desc: '检测 YouTube 播放连接，以及 Premium 会员的区域归属地。', tag: '流媒体', color: 'var(--unlock-youtube, #ff0000)' },
   tiktok: { name: 'TikTok', desc: '检测国际版 TikTok 的可访问性，并提取其对应的归属区域。', tag: '短视频', color: 'var(--unlock-tiktok, #00b881)' },
   netflix: { name: 'Netflix', desc: '检测奈飞全剧集（包含非自制版权剧）的区域解锁情况。', tag: '流媒体', color: 'var(--unlock-netflix, #e50914)' },
   disney: { name: 'Disney+', desc: '检测 Disney+ (迪士尼+) 流媒体平台的访问与区域解锁状态。', tag: '流媒体', color: 'var(--unlock-disney, #113ccf)' },
-  x: { name: 'X (Twitter)', desc: '检测 X 平台的连通性，适用于特定免流或限制较多的区域。', tag: '社交媒体', color: '#1d9bf0' }
+  spotify: { name: 'Spotify', desc: '检测 Spotify 音乐服务的访问状态及区域限制。', tag: '音乐服务', color: 'var(--unlock-spotify, #1db954)' },
+  x: { name: 'X (Twitter)', desc: '检测 X 平台的连通性，适用于特定免流或限制较多的区域。', tag: '社交媒体', color: '#1d9bf0' },
+
 };
 
 const MINI_GENERIC_INFO = {
@@ -608,11 +612,11 @@ const SCHEMA = [
           { key: 'media-check-timeout', label: '检测超时 (s)', type: 'number', min: 0, max: 30, placeholder: '10', hint: '流媒体、AI解锁检测超时，建议 5-10s', default: 10, },
           {
             key: 'platforms', label: '检测平台', type: 'chips',
-            options: ['iprisk', 'openai', 'gemini', 'copilot', 'youtube', 'tiktok', 'netflix', 'disney', 'x'],
+            options: ['iprisk', 'openai', 'claude', 'gemini', 'copilot', 'muse', 'youtube', 'tiktok', 'netflix', 'disney', 'spotify', 'x'],
             hint: '根据解锁情况添加节点标签:',
             hintExamples: [
               "iprisk: 0%",
-              "openai: GPT", "gemini: GM", "copilot: CP", "Youtube: YT", "tiktok: TK", "netflix: NF", "Disney: D+", "X: Twitter"
+              "openai: GPT", "claude: CL", "gemini: GM", "copilot: CP", "muse: MU", "Youtube: YT", "tiktok: TK", "netflix: NF", "Disney: D+", "spotify: SP", "X: Twitter"
             ],
             default: ['iprisk', 'openai', 'gemini', 'youtube'],
           },
@@ -698,6 +702,23 @@ const SCHEMA = [
             hintExamples: [
               "+.google.cn: 8.8.8.8"
             ]
+          },
+        ],
+      },
+      {
+        title: 'IP 风险',
+        fields: [
+          {
+            key: 'ip-risk-api-key-ipqualityscore', label: 'IPQualityScore API Key', type: 'password', fullWidth: true,
+            placeholder: 'IPQUALITYSCORE_API_KEY',
+            hint: '优先使用 IPQualityScore 获取 0–100 风险分数；未配置或请求失败时继续尝试 AbuseIPDB，最后回退 Scamalytics。',
+            links: [{ label: '获取 API Key', href: 'https://www.ipqualityscore.com/create-account', icon: 'apikey' }],
+          },
+          {
+            key: 'ip-risk-api-key-abuseipdb', label: 'AbuseIPDB API Key', type: 'password', fullWidth: true,
+            placeholder: 'ABUSEIPDB_API_KEY',
+            hint: 'IPQualityScore 未配置或不可用时使用；返回 Abuse Confidence Score（0–100）。',
+            links: [{ label: '获取 API Key', href: 'https://www.abuseipdb.com/register', icon: 'apikey' }],
           },
         ],
       },

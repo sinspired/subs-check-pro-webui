@@ -100,6 +100,7 @@
 }
 
 :root[data-theme='dark'] {
+  --unlock-x: #e5e7eb;
   color-scheme: dark;
   --bg: #121316;
   --fg: #e6e6e6;
@@ -165,6 +166,7 @@
 }
 
 :root[data-theme='dark'] {
+  --unlock-x: #e5e7eb;
   --chip-nodes: #0ea5a0;
   --chip-passrate-good: #16a34a;
   --chip-passrate-warn: #d97706;
@@ -188,7 +190,11 @@
   /* --unlock-copilot: linear-gradient(135deg, #31bcfa, #f6707b, #a84ddf); */
   --unlock-copilot: #a84ddf;
   --unlock-iprisk: #f97316;
+  --unlock-x: #111827;
   --unlock-openai: #d34300;
+  --unlock-spotify: #1db954;
+  --unlock-muse: #d97706;
+  --unlock-claude: #c15f3c;
   /* 与 GPT 同源 */
 
   /* 未匹配的平台回退色 */
@@ -197,6 +203,7 @@
 }
 
 :root[data-theme='dark'] {
+  --unlock-x: #e5e7eb;
   --unlock-tiktok: #06de9d;
   --unlock-gpt: #0da5e6;
   --unlock-disney: #3b5fe0;
@@ -641,6 +648,22 @@ header {
 
 .icon-btn .icon {
   font-size: 18px;
+  line-height: 1;
+}
+
+#mainThemeToggle {
+  width: auto;
+  min-width: 60px;
+  height: 40px;
+  padding: 0 10px;
+  gap: 6px;
+  justify-content: center;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+#themePreferenceLabel {
+  font-size: 12px;
   line-height: 1;
 }
 
@@ -3741,7 +3764,7 @@ img.link-icon {
     overflow-y: auto;
   }
 
-/* 小屏显示折叠与下载日志按钮 */
+  /* 小屏显示折叠与下载日志按钮 */
   .logs-collapse-btn,
   .logs-download-btn {
     display: inline-flex;
@@ -4007,4 +4030,183 @@ img.link-icon {
     border-color: var(--glass-border);
     transition: none;
   }
+}
+
+/* ── IP 风险分布迷你图 ── */
+.smr-unlock-chip-row {
+  row-gap: 6px;
+  column-gap: 6px;
+}
+.smr-iprisk-section {
+  border-top: 1px solid var(--glass-bg);
+  margin-top: 2px;
+}
+.smr-risk-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.smr-risk-total {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.smr-risk-body {
+  display: grid;
+  gap: 8px;
+  padding: 3px 0 12px;
+}
+.smr-risk-row {
+  display: grid;
+  grid-template-columns: 48px minmax(40px, 1fr) 30px 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.smr-risk-range {
+  color: var(--muted);
+  font-weight: 650;
+}
+.smr-risk-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.smr-risk-fill {
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  transition: width 0.35s ease;
+}
+.smr-risk-fill.low {
+  background: #16a34a;
+}
+.smr-risk-fill.guarded {
+  background: #65a30d;
+}
+.smr-risk-fill.moderate {
+  background: #d6a329;
+}
+.smr-risk-fill.high {
+  background: #ea8a24;
+}
+.smr-risk-fill.critical {
+  background: #dc4545;
+}
+.smr-risk-count {
+  color: var(--fg);
+  text-align: right;
+  font-weight: 700;
+}
+.smr-risk-percent {
+  color: var(--muted);
+  text-align: right;
+}
+
+/* IP risk: slim segmented bar; each segment owns its own compact tooltip */
+.ip-risk-indicator {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 5px;
+  gap: 2px;
+  margin: 0 0 14px;
+  overflow: visible;
+  border-radius: 999px;
+}
+.ip-risk-segment {
+  position: relative;
+  display: block;
+  min-width: 2px;
+  height: 5px;
+  flex-grow: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition:
+    filter 0.16s ease,
+    opacity 0.16s ease;
+}
+.ip-risk-segment:hover,
+.ip-risk-segment:focus-visible,
+.ip-risk-segment.is-open {
+  filter: brightness(1.08);
+}
+.ip-risk-tooltip {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  top: calc(100% + 9px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: min(280px, 82vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 8px;
+  background: var(--card, #fff);
+  color: var(--fg, #374151);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.14);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -3px);
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease,
+    visibility 0.14s;
+}
+.ip-risk-tooltip strong {
+  font-size: 11px;
+  font-weight: 650;
+}
+.ip-risk-tooltip small {
+  margin-top: 2px;
+  color: var(--muted, #6b7280);
+  font-size: 10px;
+}
+.ip-risk-segment:first-child .ip-risk-tooltip {
+  left: 0;
+  transform: translate(0, -3px);
+}
+.ip-risk-segment:last-child .ip-risk-tooltip {
+  left: auto;
+  right: 0;
+  transform: translate(0, -3px);
+}
+.ip-risk-segment:hover .ip-risk-tooltip,
+.ip-risk-segment:focus-visible .ip-risk-tooltip,
+.ip-risk-segment.is-open .ip-risk-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.ip-risk-segment:first-child:hover .ip-risk-tooltip,
+.ip-risk-segment:first-child:focus-visible .ip-risk-tooltip,
+.ip-risk-segment:first-child.is-open .ip-risk-tooltip,
+.ip-risk-segment:last-child:hover .ip-risk-tooltip,
+.ip-risk-segment:last-child:focus-visible .ip-risk-tooltip,
+.ip-risk-segment:last-child.is-open .ip-risk-tooltip {
+  transform: translate(0, 0);
+}
+.ip-risk-segment:focus-visible {
+  outline: 2px solid var(--accent, #64748b) !important;
+  outline-offset: 3px;
+}
+
+.tip-content > .ip-risk-indicator {
+  width: calc(100% - 32px);
+  margin: 4px 16px 14px;
 }

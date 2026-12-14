@@ -2,16 +2,24 @@
 
 /* ── 平台名称 → CSS 变量，图表和 mini 胶囊共用 ── */
 const PLATFORM_COLORS = {
-    'Netflix': 'var(--unlock-netflix)',
-    'YouTube': 'var(--unlock-youtube)',
-    'Disney+': 'var(--unlock-disney)',
-    'TikTok': 'var(--unlock-tiktok)',
+    'Netflix': 'var(--unlock-netflix)', 'netflix': 'var(--unlock-netflix)',
+    'YouTube': 'var(--unlock-youtube)', 'youtube': 'var(--unlock-youtube)',
+    'Disney+': 'var(--unlock-disney)', 'disney': 'var(--unlock-disney)', 'disney+': 'var(--unlock-disney)',
+    'TikTok': 'var(--unlock-tiktok)', 'tiktok': 'var(--unlock-tiktok)',
     'GPT+': 'var(--unlock-gpt)',
     'GPT': 'var(--unlock-gpt)',
-    'Gemini': 'var(--unlock-gemini)',
-    'Copilot': 'var(--unlock-copilot)',
+    'Muse AI': 'var(--unlock-muse)',
+    'Copilotˀ': 'var(--unlock-copilot)',
+    'Claudeˀ': 'var(--unlock-claude)',
+    'Geminiˀ': 'var(--unlock-gemini)',
+    'Gemini': 'var(--unlock-gemini)', 'gemini': 'var(--unlock-gemini)',
+    'Copilot': 'var(--unlock-copilot)', 'copilot': 'var(--unlock-copilot)',
     'iprisk': 'var(--unlock-iprisk)',
+    'x': 'var(--unlock-x)',
     'openai': 'var(--unlock-openai)',
+    'Spotify': 'var(--unlock-spotify)', 'spotify': 'var(--unlock-spotify)',
+    'Muse': 'var(--unlock-muse)', 'muse': 'var(--unlock-muse)',
+    'Claude': 'var(--unlock-claude)', 'claude': 'var(--unlock-claude)',
 };
 
 /* 按平台名匹配，匹配不到则按分类回退 */
@@ -709,60 +717,79 @@ let _geoMapInstance = null;
 
 // ── theme ──
 
-function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    // localStorage 由切换处按需写，避免 resolved 值覆盖 'auto' 语义
-    const isDark = theme === 'dark';
+let analysisThemePreference = 'auto'
+let analysisThemeUserChanged = false
+const analysisThemeMedia = window.matchMedia('(prefers-color-scheme: dark)')
+
+function resolveTheme(preference) {
+    if (preference === 'auto' || !preference) {
+        return analysisThemeMedia.matches ? 'dark' : 'light';
+    }
+    return preference;
+}
+
+function applyTheme(preference) {
+    analysisThemePreference = ['auto', 'light', 'dark'].includes(preference) ? preference : 'auto';
+    const effectiveTheme = resolveTheme(analysisThemePreference);
+    document.documentElement.setAttribute('data-theme', effectiveTheme);
+    document.documentElement.setAttribute('data-theme-preference', analysisThemePreference);
+    const isDark = effectiveTheme === 'dark';
     const moon = document.getElementById('iconMoon');
     const sun = document.getElementById('iconSun');
+    const system = document.getElementById('iconSystem');
     const label = document.getElementById('themeLabel');
     const btn = document.getElementById('themeToggle');
-    if (moon) moon.style.display = isDark ? '' : 'none';
-    if (sun) sun.style.display = isDark ? 'none' : '';
-    if (label) label.textContent = isDark ? '深色' : '浅色';
-    if (btn) btn.setAttribute('aria-pressed', String(isDark));
+    const preferenceLabel = ({ auto: '系统', light: '浅色', dark: '深色' })[analysisThemePreference];
+    if (moon) moon.style.display = analysisThemePreference === 'dark' ? '' : 'none';
+    if (sun) sun.style.display = analysisThemePreference === 'light' ? '' : 'none';
+    if (system) system.style.display = analysisThemePreference === 'auto' ? '' : 'none';
+    if (label) label.textContent = preferenceLabel;
+    if (btn) {
+        const title = `当前：${preferenceLabel}主题（${isDark ? '深色' : '浅色'}），点击切换`;
+        btn.title = title;
+        btn.setAttribute('aria-label', title);
+        btn.setAttribute('aria-pressed', String(isDark));
+    }
 
     if (window.__WAILS_ANDROID_GUI && window.WailsBridge) {
-        // 同步系统状态栏图标颜色（安卓/iOS 原生调用）
-        window.WailsBridge?.SetStatusBarAppearance?.(isDark)
+        window.WailsBridge?.SetStatusBarAppearance?.(isDark);
     }
 }
-function resolveTheme(t) {
-    if (t === 'auto' || !t) {
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+async function loadThemePreference() {
+    try {
+        const response = await fetch('/admin/theme');
+        const data = await response.json();
+        if (!analysisThemeUserChanged) applyTheme(data.theme || 'auto');
+    } catch (_) {
+        if (!analysisThemeUserChanged) applyTheme('auto');
     }
-    return t;
 }
 
-fetch('/admin/theme')
-    .then(r => r.json())
-    .then(d => {
-        applyTheme(resolveTheme(d.theme));
-    })
-    .catch(() => {
-        applyTheme(resolveTheme('auto'));
-    });
+function saveThemePreference(preference) {
+    fetch('/admin/theme', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: preference })
+    }).catch(() => { });
+}
 
-
-document.getElementById('themeToggle')?.addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+function cycleAnalysisTheme() {
+    analysisThemeUserChanged = true;
+    const order = ['auto', 'light', 'dark'];
+    const next = order[(order.indexOf(analysisThemePreference) + 1) % order.length];
     applyTheme(next);
-    try { localStorage.setItem('scp_theme', next); } catch (_) { }
-    fetch('/admin/theme', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ theme: next })
-    }).catch(() => { });
-});
-document.getElementById('themeToggle')?.addEventListener('dblclick', () => {
-    try { localStorage.removeItem('scp_theme'); } catch (_) { }
-    fetch('/admin/theme', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ theme: 'auto' })
-    }).catch(() => { });
-    applyTheme(resolveTheme('auto'));
-});
+    saveThemePreference(next);
+    window.dispatchEvent(new CustomEvent('scp-theme-preference-change', { detail: next }));
+}
+
+loadThemePreference();
+document.getElementById('themeToggle')?.addEventListener('click', cycleAnalysisTheme);
+const onAnalysisSystemThemeChange = () => {
+    if (analysisThemePreference === 'auto') applyTheme('auto');
+};
+if (analysisThemeMedia.addEventListener) analysisThemeMedia.addEventListener('change', onAnalysisSystemThemeChange);
+else analysisThemeMedia.addListener?.(onAnalysisSystemThemeChange);
 
 // 不仅存 localStorage，还要存 sessionStorage 和 Cookie
 const STORAGE_KEY = 'scp_api_key';
@@ -1071,7 +1098,7 @@ function renderReport(r, cfg) {
     const geoCount = Object.keys(ga.geography_distribution || {}).length, protoCount = Object.keys(ga.protocol_distribution || {}).length;
     _sb('sb-geo', geoCount); _sb('sb-proto', protoCount); _sb('sb-subs', sr.length);
     renderOverview(r, ci, ga, sr.length, geoCount, protoCount, cfg);
-    renderGeo(ga); renderProto(ga); renderSubs(sr, sb, cfg); renderRemoteSubs(r.remote_subs || [], sr, sb); renderConfig(ci, ga, sr, sb, cfg);
+    renderGeo(ga); renderProto(ga); renderSubs(sr, sb, cfg); renderRemoteSubs(r.remote_subs || [], sr, sb); renderConfig(ci, ga, sr, sb, cfg, r);
 }
 function _sb(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; }
 
@@ -1133,6 +1160,133 @@ function buildCfgStatusPanel(cfg, ci) {
         </div>`;
 }
 
+let ipRiskTooltipPortal = null;
+let ipRiskTooltipOwner = null;
+
+function ensureIpRiskTooltipPortal() {
+    if (ipRiskTooltipPortal && ipRiskTooltipPortal.isConnected) return ipRiskTooltipPortal;
+    ipRiskTooltipPortal = document.createElement('div');
+    ipRiskTooltipPortal.className = 'ip-risk-tooltip';
+    ipRiskTooltipPortal.id = 'ipRiskTooltipPortal';
+    ipRiskTooltipPortal.setAttribute('role', 'tooltip');
+    document.body.appendChild(ipRiskTooltipPortal);
+    return ipRiskTooltipPortal;
+}
+
+function hideIpRiskTooltip() {
+    if (ipRiskTooltipPortal) ipRiskTooltipPortal.classList.remove('is-visible');
+    ipRiskTooltipOwner = null;
+}
+
+function showIpRiskTooltip(segment) {
+    const tooltip = ensureIpRiskTooltipPortal();
+    const label = segment.getAttribute('data-risk-label') || '';
+    const meaning = segment.getAttribute('data-risk-meaning') || '';
+    const count = segment.getAttribute('data-risk-count') || '0';
+    const percent = segment.getAttribute('data-risk-percent') || '0';
+
+    tooltip.innerHTML = `<strong>${label} · ${meaning}</strong><span>${count} 个节点（${percent}%）</span><small>分数越低越干净：0% 低风险，100% 高风险。仅供参考！</small>`;
+    tooltip.classList.add('is-visible');
+
+    // 先放在视口内测量，再按色段位置定位；浮层挂在 body 下，不撑开 tab-content。
+    tooltip.style.left = '12px';
+    tooltip.style.top = '12px';
+    const rect = segment.getBoundingClientRect();
+    const margin = 12;
+    const tooltipWidth = tooltip.offsetWidth;
+    const tooltipHeight = tooltip.offsetHeight;
+    const maxLeft = Math.max(margin, window.innerWidth - tooltipWidth - margin);
+    const left = Math.min(maxLeft, Math.max(margin, rect.left + rect.width / 2 - tooltipWidth / 2));
+
+    let top = rect.bottom + 9;
+    if (top + tooltipHeight > window.innerHeight - margin) top = rect.top - tooltipHeight - 9;
+    const maxTop = Math.max(margin, window.innerHeight - tooltipHeight - margin);
+    top = Math.min(maxTop, Math.max(margin, top));
+
+    tooltip.style.left = `${Math.round(left)}px`;
+    tooltip.style.top = `${Math.round(top)}px`;
+    ipRiskTooltipOwner = segment;
+}
+
+function closeIpRiskSegments() {
+    document.querySelectorAll('.ip-risk-segment.is-open').forEach(item => item.classList.remove('is-open'));
+    const active = document.activeElement;
+    if (active && active.classList && active.classList.contains('ip-risk-segment')) active.blur();
+    hideIpRiskTooltip();
+}
+
+function ensureIpRiskDismissHandlers() {
+    if (window.__ipRiskDismissBound) return;
+    window.__ipRiskDismissBound = true;
+
+    // 点击分段条以外的任意位置时关闭；点击其他分段则由其 click 事件切换。
+    document.addEventListener('pointerdown', event => {
+        if (!event.target.closest || !event.target.closest('.ip-risk-indicator')) closeIpRiskSegments();
+    }, true);
+
+    // 页面滚动、触屏滑动或视口尺寸变化时关闭，避免浮层留在旧位置。
+    document.addEventListener('scroll', closeIpRiskSegments, true);
+    document.addEventListener('touchmove', closeIpRiskSegments, { capture: true, passive: true });
+    window.addEventListener('resize', closeIpRiskSegments);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeIpRiskSegments();
+    });
+}
+
+function previewIpRiskSegment(segment) {
+    ensureIpRiskDismissHandlers();
+    segment.parentElement.querySelectorAll('.ip-risk-segment').forEach(item => {
+        if (item !== segment) item.classList.remove('is-open');
+    });
+    showIpRiskTooltip(segment);
+}
+
+function hideIpRiskSegmentTooltip(segment) {
+    if (!segment.classList.contains('is-open') && ipRiskTooltipOwner === segment) hideIpRiskTooltip();
+}
+
+function toggleIpRiskSegment(segment) {
+    ensureIpRiskDismissHandlers();
+    const parent = segment.parentElement;
+    const wasOpen = segment.classList.contains('is-open');
+    parent.querySelectorAll('.ip-risk-segment').forEach(item => item.classList.remove('is-open'));
+    if (wasOpen) {
+        hideIpRiskTooltip();
+    } else {
+        segment.classList.add('is-open');
+        showIpRiskTooltip(segment);
+    }
+}
+
+function buildIpRiskIndicator(ipRisk) {
+    const total = Number(ipRisk.scored_count || 0);
+    if (total <= 0) return '';
+    const distribution = ipRisk.score_distribution || {};
+    const buckets = [
+        { label: '0–19', meaning: '低风险', min: 0, max: 19, color: '#16a34a' },
+        { label: '20–39', meaning: '较低风险', min: 20, max: 39, color: '#84a90b' },
+        { label: '40–59', meaning: '中等风险', min: 40, max: 59, color: '#d6a329' },
+        { label: '60–79', meaning: '较高风险', min: 60, max: 79, color: '#ea8a24' },
+        { label: '80–100', meaning: '高风险', min: 80, max: 100, color: '#dc4545' },
+    ];
+    const counts = buckets.map(bucket => Object.entries(distribution).reduce((sum, [raw, value]) => {
+        const score = Number.parseFloat(String(raw).replace('%', '').trim());
+        return Number.isFinite(score) && score >= bucket.min && score <= bucket.max
+            ? sum + Math.max(0, Number(value) || 0) : sum;
+    }, 0));
+    return `<div class="ip-risk-indicator" role="group" aria-label="IP 风险分布">
+        ${buckets.map((bucket, i) => counts[i] > 0 ? `
+            <button type="button" class="ip-risk-segment" style="flex-basis:${(counts[i] / total * 100).toFixed(3)}%;background:${bucket.color}"
+                data-risk-label="${bucket.label}" data-risk-meaning="${bucket.meaning}"
+                data-risk-count="${counts[i]}" data-risk-percent="${(counts[i] / total * 100).toFixed(1)}"
+                aria-label="${bucket.label}，${bucket.meaning}，${counts[i]} 个，占 ${(counts[i] / total * 100).toFixed(1)}%"
+                onmouseenter="previewIpRiskSegment(this)" onmouseleave="hideIpRiskSegmentTooltip(this)"
+                onfocus="previewIpRiskSegment(this)" onblur="hideIpRiskSegmentTooltip(this)"
+                onclick="toggleIpRiskSegment(this)">
+            </button>` : '').join('')}
+    </div>`;
+}
+
 function renderOverview(r, ci, ga, subCount, geoCount, protoCount, cfg) {
     cfg = cfg || {};
     document.getElementById('heroSummary').innerHTML =
@@ -1164,10 +1318,24 @@ function renderOverview(r, ci, ga, subCount, geoCount, protoCount, cfg) {
         `<div class="summary-chip"><div class="chip-icon" style="background:color-mix(in srgb,${c.color} 12%,transparent);color:${c.color}">${c.icon}</div><div class="chip-value" style="color:${c.color}">${c.value}</div><div class="chip-label">${c.label}</div><div class="chip-sub">${c.sub || ''}</div></div>`
     ).join('');
 
-    // 解锁标签
-    const unlockData = parseUnlockFromSummary((r.summary || '').trim());
+    // 媒体 & AI 解锁直接读取结构化 platform_results，避免 summary Top 项截断。
+    const platformResults = ga.platform_results || {};
+    const platformOrder = [
+        'GPT+', 'GPT',
+        'Claude', 'Claudeˀ', 'Gemini', 'Geminiˀ', 'Copilot', 'Copilotˀ', 'Muse AI', 'YouTube', 'Netflix', 'Disney+', 'TikTok', 'Spotify', 'X'
+    ];
+    let unlockData = platformOrder
+        .filter(name => Number(platformResults[name] || 0) > 0)
+        .map(name => ({
+            name, count: Number(platformResults[name]), color: platformColor(name,
+                ['GPT+', 'GPT', 'Gemini', 'Geminiˀ', 'Copilot', 'Copilotˀ', 'Claude', 'Claudeˀ', 'Muse AI'].includes(name) ? 'ai' : 'media')
+        }));
+    if (!Object.keys(platformResults).length) unlockData = parseUnlockFromSummary((r.summary || '').trim());
     document.getElementById('unlockSection').innerHTML = unlockData.length
         ? `<div class="section-title">媒体 &amp; AI 解锁</div><div class="unlock-row" style="margin-bottom:16px">${unlockData.map(u => `<span class="unlock-tag"><span class="ut-dot" style="background:${u.color}"></span>${u.name}<span class="ut-count" style="color:${u.color}">${u.count}</span></span>`).join('')}</div>` : '';
+
+    // 与管理页保持一致：仅显示无文字分段条，悬停/点击查看评分区间详情。
+    document.getElementById('ipRiskOverview').innerHTML = buildIpRiskIndicator(ga.ip_risk || {});
 
     // 配置快览面板
     const cfgPanel = buildCfgStatusPanel(cfg, ci);
@@ -1229,7 +1397,7 @@ function parseUnlockFromSummary(text) {
         if (!m) continue;
         for (const item of m[1].split(',').map(s => s.trim()).filter(Boolean)) {
             const [name, count] = item.split(':').map(s => s.trim());
-            if (name && count) {
+            if (name && count && name !== 'OpenAI') {
                 result.push({
                     name,
                     count,
@@ -3085,7 +3253,7 @@ function copyUrls(asYaml) {
     writeClipboard(text).then(ok => _flashBtn(btnId, ok));
 }
 
-function renderConfig(ci, ga, sr, sb, cfg) {
+function renderConfig(ci, ga, sr, sb, cfg, report = {}) {
     const total = parseCount(ga.alive_count);
     const checked = parseCount(ci.check_count_raw);
     const speed = parseInt(String(ci.check_min_speed || '0').replace(/[^0-9]/g, '')) || 0;
@@ -3103,6 +3271,7 @@ function renderConfig(ci, ga, sr, sb, cfg) {
     const recipientUrl = cfg['recipient-url'];
     const speedTestUrl = cfg['speed-test-url'] || '';
     const mediaCheck = cfg['media-check'] !== false;
+    const configuredPlatforms = Array.isArray(ci.configured_platforms) ? ci.configured_platforms : (Array.isArray(report.configured_platforms) ? report.configured_platforms : (Array.isArray(report.check_info?.configured_platforms) ? report.check_info.configured_platforms : (Array.isArray(cfg.configured_platforms) ? cfg.configured_platforms : (Array.isArray(cfg.platforms) ? cfg.platforms : []))));
     const nodePrefix = cfg['node-prefix'] || '';
     const autoUpdate = cfg['update'] !== false;
     const useLastResult = cfg['use-last-result'] !== false;
@@ -3166,6 +3335,7 @@ function renderConfig(ci, ga, sr, sb, cfg) {
         { k: 'Github 密钥', v: hasGhToken ? '已配置' : '未配置', cls: hasGhToken ? 'ok' : 'warn' },
         { k: '通知渠道', v: hasNotify ? '已配置' : '未配置', cls: hasNotify ? 'ok' : 'warn' },
         { k: '流媒体检测', v: mediaCheck ? '开启' : '关闭', cls: mediaCheck ? 'ok' : 'warn' },
+        { k: '检测平台', v: configuredPlatforms.length ? configuredPlatforms.join('、') : '未指定' },
         { k: '测速功能', v: speedTestUrl ? '已启用' : '关闭', cls: speedTestUrl ? 'ok' : 'warn' },
         { k: '自动更新', v: autoUpdate ? '开启' : '关闭', cls: autoUpdate ? 'ok' : 'warn' },
         { k: '加载上次检测结果', v: useLastResult ? '开启' : '关闭', cls: useLastResult ? 'ok' : 'warn' },

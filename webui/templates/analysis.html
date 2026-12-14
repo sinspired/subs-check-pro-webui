@@ -24,9 +24,9 @@
   <meta name="theme-color" content="#17181b" media="(prefers-color-scheme: dark)" />
   <title>分析报告 - Subs-Check-PRO</title>
   <link rel="icon" type="image/svg+xml" href="/static/icon/favicon.svg" />
-  <link rel="stylesheet" href="/static/css/admin.css?v20260324" />
-  <link rel="stylesheet" href="/static/css/analysis.css?v20260324" />
-  <script src="/static/js/libs/yaml.bundle.js?v20260324"></script>
+  <link rel="stylesheet" href="/static/css/admin.css?v2026121405" />
+  <link rel="stylesheet" href="/static/css/analysis.css?v2026121405" />
+  <script src="/static/js/libs/yaml.bundle.js?v2026121405"></script>
 </head>
 
 <body>
@@ -124,7 +124,8 @@
           <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
           </svg>
-          <span id="themeLabel">浅色</span>
+<svg class="icon" id="iconSystem" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9h8M8 12h5"/></svg>
+                    <span id="themeLabel">系统</span>
         </button>
         <button class="topbar-btn danger" onclick="doLogout()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -222,7 +223,8 @@
             <svg id="anaIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>
-            <span id="anaThemeLabel">浅色</span>
+<svg id="anaIconSystem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9h8M8 12h5"/></svg>
+                        <span id="anaThemeLabel">浅色</span>
           </button>
 
           <button class="sidebar-btn sidebar-ana-action sidebar-ana-danger" onclick="doLogout()">
@@ -285,6 +287,7 @@
         <!-- 概览 -->
         <div class="tab-content active" id="tab-overview" role="tabpanel">
           <div class="tab-inner">
+            <div id="ipRiskOverview"></div>
             <div id="heroSummary"></div>
             <div class="summary-chips-grid" id="summaryChips"></div>
             <div id="unlockSection"></div>
@@ -351,16 +354,20 @@
     </footer>
   </div>
 
-  <script type="module" src="/static/js/admin.js?v202606082401"></script>
-  <script src="/static/js/analysis.js?v202606082401"></script>
+  <script type="module" src="/static/js/admin.js?v2026121405"></script>
+  <script src="/static/js/analysis.js?v2026121405"></script>
   <script>
     // 同步侧边栏主题图标与 topbar themeToggle 状态
     (function () {
       function syncAnaIcons(isDark) {
-        var am = document.getElementById('anaIconMoon'), as_ = document.getElementById('anaIconSun');
-        if (am && as_) { am.style.display = isDark ? 'block' : 'none'; as_.style.display = isDark ? 'none' : 'block'; }
+        var am = document.getElementById('anaIconMoon'), as_ = document.getElementById('anaIconSun'), au = document.getElementById('anaIconSystem');
+        var pref = document.documentElement.getAttribute('data-theme-preference') || 'auto';
+        if (am) am.style.display = pref === 'dark' ? 'block' : 'none';
+        if (as_) as_.style.display = pref === 'light' ? 'block' : 'none';
+        if (au) au.style.display = pref === 'auto' ? 'block' : 'none';
         var lbl = document.getElementById('anaThemeLabel');
-        if (lbl) lbl.textContent = isDark ? '深色主题' : '浅色主题';
+        var preference = document.documentElement.getAttribute('data-theme-preference') || 'auto';
+        if (lbl) lbl.textContent = ({ auto: '跟随系统', light: '浅色主题', dark: '深色主题' })[preference] || '跟随系统';
         var bm = document.getElementById('anaBrandIconMoon'), bs = document.getElementById('anaBrandIconSun');
         if (bm && bs) { bm.style.display = isDark ? 'block' : 'none'; bs.style.display = isDark ? 'none' : 'block'; }
       }
@@ -372,7 +379,7 @@
         });
         new MutationObserver(function () {
           syncAnaIcons(document.documentElement.getAttribute('data-theme') === 'dark');
-        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-theme-preference'] });
         syncAnaIcons(document.documentElement.getAttribute('data-theme') === 'dark');
       });
     })();

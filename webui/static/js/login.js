@@ -11,6 +11,7 @@
         themeToggle: document.getElementById('loginThemeToggle'),
         iconMoon: document.getElementById('loginIconMoon'),
         iconSun: document.getElementById('loginIconSun'),
+        iconSystem: document.getElementById('loginIconSystem'),
         versionLogin: document.getElementById('version-login'),
         versionBadge: document.getElementById('version-badge')
     };
@@ -103,27 +104,29 @@
         els.showApikeyBtn.classList.toggle('visible', els.apiKeyInput.value.length > 0);
     });
 
-    // 主题与动画逻辑
-    const applyTheme = t => {
-        document.documentElement.setAttribute('data-theme', t);
-        els.iconMoon.style.display = t === 'dark' ? '' : 'none';
-        els.iconSun.style.display = t === 'light' ? '' : 'none';
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#18191b' : '#ffffff');
-        if (window.__WAILS_ANDROID_GUI && window.WailsBridge) {
-            // 同步系统状态栏图标颜色（安卓/iOS 原生调用）
-            window.WailsBridge?.SetStatusBarAppearance?.(t === 'dark')
-        }
-
-    };
-    const initTheme = () => {
-        const t = localStorage.getItem('scp_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        applyTheme(t);
-    };
+    // 主题与动画逻辑：系统 / 浅色 / 深色三态
+    const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+    let themePreference = 'auto';
+    function applyTheme(preference) {
+        themePreference = ['auto', 'light', 'dark'].includes(preference) ? preference : 'auto';
+        const effective = themePreference === 'auto' ? (themeMedia.matches ? 'dark' : 'light') : themePreference;
+        document.documentElement.setAttribute('data-theme', effective);
+        els.iconMoon.style.display = themePreference === 'dark' ? '' : 'none';
+        els.iconSun.style.display = themePreference === 'light' ? '' : 'none';
+        els.iconSystem.style.display = themePreference === 'auto' ? '' : 'none';
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', effective === 'dark' ? '#18191b' : '#ffffff');
+        if (window.__WAILS_ANDROID_GUI && window.WailsBridge) window.WailsBridge?.SetStatusBarAppearance?.(effective === 'dark');
+        els.themeToggle.title = `当前：${({auto:'系统',light:'浅色',dark:'深色'})[themePreference]}主题，点击切换`;
+    }
+    const initTheme = () => applyTheme(safeLS('scp_theme') || 'auto');
     els.themeToggle.addEventListener('click', () => {
-        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        localStorage.setItem('scp_theme', next);
+        const order = ['auto', 'light', 'dark'];
+        const next = order[(order.indexOf(themePreference) + 1) % order.length];
+        safeLS('scp_theme', next);
         applyTheme(next);
     });
+    if (themeMedia.addEventListener) themeMedia.addEventListener('change', () => { if (themePreference === 'auto') applyTheme('auto'); });
+    else themeMedia.addListener?.(() => { if (themePreference === 'auto') applyTheme('auto'); });
 
     function initLoginAnimation() {
         const cv = document.getElementById('login-cv');

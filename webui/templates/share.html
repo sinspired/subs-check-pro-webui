@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)" />
   <title>{{ .Title }}</title>
   <link rel="icon" type="image/svg+xml" href="/static/icon/favicon.svg" />
-  <link rel="stylesheet" href="/static/css/admin.css?v20260324" />
+  <link rel="stylesheet" href="/static/css/admin.css?v2026121402" />
   <style>
     :root {
       /* 1. 给旧设备的保底安全值，确保 var() 解析后绝对合法 */
@@ -387,6 +387,11 @@
           stroke-width="2">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
+        <svg class="icon" id="iconSystem" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" style="display:none">
+          <rect x="3" y="4" width="18" height="13" rx="2" />
+          <path d="M8 21h8M12 17v4M8 9h8M8 12h5" />
+        </svg>
       </button>
     </div>
   </div>
@@ -464,50 +469,30 @@
     const iconMoon = document.getElementById("iconMoon");
     const iconSun = document.getElementById("iconSun");
 
-    function resolveTheme(t) {
-      if (t === "auto" || !t) {
-        return window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light";
-      }
-      return t;
+    let themePreference = 'auto';
+    const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme(preference) {
+      themePreference = ['auto', 'light', 'dark'].includes(preference) ? preference : 'auto';
+      const effective = themePreference === 'auto' ? (themeMedia.matches ? 'dark' : 'light') : themePreference;
+      html.setAttribute('data-theme', effective);
+      iconMoon.style.display = themePreference === 'dark' ? 'block' : 'none';
+      iconSun.style.display = themePreference === 'light' ? 'block' : 'none';
+      document.getElementById('iconSystem').style.display = themePreference === 'auto' ? 'block' : 'none';
+      toggleBtn.setAttribute('aria-pressed', String(effective === 'dark'));
+      toggleBtn.title = `当前：${({ auto: '系统', light: '浅色', dark: '深色' })[themePreference]}主题，点击切换`;
+      if (window.__WAILS_ANDROID_GUI && window.WailsBridge) window.WailsBridge?.SetStatusBarAppearance?.(effective === 'dark');
     }
-    function applyTheme(theme) {
-      html.setAttribute("data-theme", theme);
-      const isDark = theme === "dark";
-      iconMoon.style.display = isDark ? "block" : "none";
-      iconSun.style.display = isDark ? "none" : "block";
-      toggleBtn.setAttribute("aria-pressed", String(isDark));
-      if (window.__WAILS_ANDROID_GUI && window.WailsBridge) {
-        // 同步系统状态栏图标颜色（安卓/iOS 原生调用）
-        window.WailsBridge?.SetStatusBarAppearance?.(t === 'dark')
-      }
+    function saveTheme(preference) {
+      fetch('/admin/theme', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: preference }) }).catch(() => { });
     }
-    function saveTheme(t) {
-      fetch("/admin/theme", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme: t }),
-      }).catch(() => { });
-    }
-
-    // 初始化：从服务端读取
-    fetch("/admin/theme")
-      .then((r) => r.json())
-      .then((d) => applyTheme(resolveTheme(d.theme)))
-      .catch(() => applyTheme(resolveTheme("auto")));
-
-    toggleBtn.addEventListener("click", () => {
-      const next =
-        html.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      applyTheme(next);
-      saveTheme(next);
+    fetch('/admin/theme').then(r => r.json()).then(d => applyTheme(d.theme || 'auto')).catch(() => applyTheme('auto'));
+    toggleBtn.addEventListener('click', () => {
+      const order = ['auto', 'light', 'dark'];
+      const next = order[(order.indexOf(themePreference) + 1) % order.length];
+      applyTheme(next); saveTheme(next);
     });
-
-    toggleBtn.addEventListener("dblclick", () => {
-      saveTheme("auto");
-      applyTheme(resolveTheme("auto"));
-    });
+    if (themeMedia.addEventListener) themeMedia.addEventListener('change', () => { if (themePreference === 'auto') applyTheme('auto'); });
+    else themeMedia.addListener?.(() => { if (themePreference === 'auto') applyTheme('auto'); });
 
     // ── 访问码验证跳转 ────────────────────────────────────────
     function go() {
