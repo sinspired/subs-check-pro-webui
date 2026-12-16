@@ -27,6 +27,7 @@ const configCompletions = [
   { label: "cron-check-update", type: "property", detail: "定时检查更新", section: "版本更新", isArray: false },
   { label: "prerelease", type: "property", detail: "使用预发布版本", section: "版本更新", isArray: false },
   { label: "update-timeout", type: "property", detail: "下载新版本超时(分钟)", section: "版本更新", isArray: false },
+  { label: "max-latency", type: "property", detail: "最大延迟", section: "检测参数", isArray: false },
   { label: "concurrent", type: "property", detail: "并发线程数", section: "检测参数", isArray: false },
   { label: "net-guard", type: "property", detail: "网络拥塞保护", section: "检测参数", isArray: false },
   { label: "alive-concurrent", type: "property", detail: "测活并发数，建议：10-1000", section: "检测参数", isArray: false },
@@ -61,6 +62,8 @@ const configCompletions = [
   { label: "platforms", type: "property", detail: "流媒体检测平台列表", section: "媒体解锁", isArray: true },
   { label: "media-check-timeout", type: "property", detail: "媒体解锁检测测试时间(s)", section: "检测参数", isArray: false },
   { label: "drop-bad-cf-nodes", type: "property", detail: "是否丢弃无法访问 cloudflare 的节点", section: "节点处理", isArray: false },
+  { label: "ip-risk-api-key-ipqualityscore", type: "property", detail: "IPQualityScore 的 apikey（https://www.ipqualityscore.com）", section: "IP 风险检测 API KEY", isArray: false },
+  { label: "ip-risk-api-key-abuseipdb", type: "property", detail: "AbuseIPDB 的 apikey（https://www.abuseipdb.com）", section: "IP 风险检测 API KEY", isArray: false },
   { label: "enhanced-tag", type: "property", detail: "增强位置显示开关", section: "节点标签", isArray: false },
   { label: "maxmind-db-path", type: "property", detail: "MaxMind 地理数据库路径", section: "节点标签", isArray: false },
   { label: "maxmind-db-update-notify", type: "property", detail: "MaxMind DB 更新通知", section: "节点标签", isArray: false },
@@ -79,6 +82,7 @@ const configCompletions = [
   { label: "sub-store-update-notify", type: "property", detail: "sub-store 更新通知", section: "sub-store", isArray: false },
   { label: "sub-store-port", type: "property", detail: "sub-store 端口", section: "sub-store", isArray: false },
   { label: "sub-store-path", type: "property", detail: "sub-store 自定义路径", section: "sub-store", isArray: false },
+  { label: "sub-store-public-url", type: "property", detail: "Sub-Store 公网访问入口（可选）", section: "sub-store", isArray: false },
   { label: "mihomo-overwrite-url", type: "property", detail: "mihomo 覆写订阅地址", section: "sub-store", isArray: false },
   { label: "singbox-latest", type: "property", detail: "singbox latest 版本配置", section: "singbox规则", isArray: false },
   { label: "singbox-extra", type: "property", detail: "singbox Extra 规则", section: "singbox规则", isArray: false },
@@ -609,10 +613,10 @@ const placeholderMatcher = new MatchDecorator({
   regexp: new RegExp(
     [
       // 匹配所有 configCompletions 中的 label
-      '(?<=^[ \t]*)(print-progress|progress-mode|update|update-on-startup|cron-check-update|prerelease|update-timeout|concurrent|net-guard|alive-concurrent|speed-concurrent|media-concurrent|ipv6|nameserver|proxy-server-nameserver|proxy-server-nameserver-policy|check-interval|cron-expression|success-limit|timeout|speed-test-url|min-speed|download-timeout|download-mb|total-speed-limit|threshold|gc-threshold|rename-node|node-prefix|node-type|node-loc|isp-check|isp-timeout|isp-check-api-key-ipapi|isp-check-api-key-proxycheck|isp-check-api-key-iplocate|isp-check-api-key-ipdata|media-check|platforms|media-check-timeout|drop-bad-cf-nodes|enhanced-tag|maxmind-db-path|maxmind-db-update-notify|output-dir|use-last-result|use-history-result|listen-port|enable-web-ui|api-key|share-password|callback-script|apprise-api-server|recipient-url|notify-title|sub-store-update-cron|sub-store-update-notify|sub-store-port|sub-store-path|mihomo-overwrite-url|singbox-latest|singbox-extra|sub-store-sync-cron|sub-store-produce-cron|sub-store-push-service|save-method|webdav-url|webdav-username|webdav-password|github-gist-id|github-token|github-api-mirror|worker-url|worker-token|s3-endpoint|s3-access-id|s3-secret-key|s3-bucket|s3-use-ssl|s3-bucket-lookup|system-proxy|github-proxy|ghproxy-group|sub-urls-retry|sub-url-max-size-mb|sub-urls-timeout|sub-urls-stats|success-rate|subs-parse-batch|subs-dedupe-batch|memory-limit-mb|gc-percent|sub-urls-remote|sub-urls|sub-process|resolve-domain|node-split|regex-filter-keep|regex-filter|regex-sort|sub-info|version|json|js|enable|provider|edns|concurrency|type|cache|cache-ttl|custom-url)(?=\s*:\s*)',
+      '(?<=^[ \t]*)(print-progress|progress-mode|update|update-on-startup|cron-check-update|prerelease|update-timeout|max-latency|concurrent|net-guard|alive-concurrent|speed-concurrent|media-concurrent|ipv6|nameserver|proxy-server-nameserver|proxy-server-nameserver-policy|check-interval|cron-expression|success-limit|timeout|speed-test-url|min-speed|download-timeout|download-mb|total-speed-limit|threshold|gc-threshold|rename-node|node-prefix|node-type|node-loc|isp-check|isp-timeout|isp-check-api-key-ipapi|isp-check-api-key-proxycheck|isp-check-api-key-iplocate|isp-check-api-key-ipdata|media-check|platforms|media-check-timeout|drop-bad-cf-nodes|ip-risk-api-key-ipqualityscore|ip-risk-api-key-abuseipdb|enhanced-tag|maxmind-db-path|maxmind-db-update-notify|output-dir|use-last-result|use-history-result|listen-port|enable-web-ui|api-key|share-password|callback-script|apprise-api-server|recipient-url|notify-title|sub-store-update-cron|sub-store-update-notify|sub-store-port|sub-store-path|sub-store-public-url|mihomo-overwrite-url|singbox-latest|singbox-extra|sub-store-sync-cron|sub-store-produce-cron|sub-store-push-service|save-method|webdav-url|webdav-username|webdav-password|github-gist-id|github-token|github-api-mirror|worker-url|worker-token|s3-endpoint|s3-access-id|s3-secret-key|s3-bucket|s3-use-ssl|s3-bucket-lookup|system-proxy|github-proxy|ghproxy-group|sub-urls-retry|sub-url-max-size-mb|sub-urls-timeout|sub-urls-stats|success-rate|subs-parse-batch|subs-dedupe-batch|memory-limit-mb|gc-percent|sub-urls-remote|sub-urls|sub-process|resolve-domain|node-split|regex-filter-keep|regex-filter|regex-sort|sub-info|version|json|js|enable|provider|edns|concurrency|type|cache|cache-ttl|custom-url)(?=\s*:\s*)',
 
       // 列表项：- openai / - "openai"，排除 URL 协议
-      '(?<=^[ \\t]*-\\s*["\']?)(?!(?:https?|socks5|socks4|ftp|ws|wss)://)(openai|iprisk|gemini|copilot|tiktok|youtube|disney|netflix|x|ss|trojan|snell|ssr|gost-relay|hysteria|hysteria2|tuic|wireguard|ssh|mieru|anytls|sudoku|masque|trusttunnel|socks5|https|openvpn|http|vless|vmess|shadowsocks)(?=["\']?\\b)',
+      '(?<=^[ \\t]*-\\s*["\']?)(?!(?:https?|socks5|socks4|ftp|ws|wss)://)(openai|iprisk|gemini|claude|muse|spotify|copilot|tiktok|youtube|disney|netflix|x|ss|trojan|snell|ssr|gost-relay|hysteria|hysteria2|tuic|wireguard|ssh|mieru|anytls|sudoku|masque|trusttunnel|socks5|https|openvpn|http|vless|vmess|shadowsocks)(?=["\']?\\b)',
 
       // 订阅备注（行内 #...）
       '(?<=^[ \\t]*-\\s*[^#]*)(#.*$)',
