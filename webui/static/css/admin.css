@@ -4208,5 +4208,12 @@ img.link-icon {
 
 .tip-content > .ip-risk-indicator {
   width: calc(100% - 32px);
-  margin: 4px 16px 14px;
+  margin: 4px 16px 12px;
+}
+
+@media (max-width: 768px) {
+  .tip-content > .ip-risk-indicator {
+    width: calc(100% - 32px);
+    margin: 4px 16px 4px;
+  }
 }
