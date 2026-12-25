@@ -1588,7 +1588,9 @@ function renderGeo(ga) {
 const PROTO_COLORS = {
     vless: '#0ea5a0', vmess: '#d97706', trojan: '#7c3aed', ss: '#2563eb', ssr: '#1d4ed8',
     http: '#059669', https: '#059669', socks5: '#64748b', hysteria: '#db2777', hysteria2: '#be185d', tuic: '#0891b2',
-    masque: '#10b981', shadowquic: '#d97706', wireguard: '#ef4444', tailscale: '#ef4444', openvpn: '#ef4444',
+    masque: '#10b981', naive: '#0d9488', shadowquic: '#d97706',
+    easytier: '#2563eb', zerotier: '#64748b',
+    wireguard: '#ef4444', tailscale: '#ef4444', openvpn: '#ef4444',
     snell: '#ea580c', 'gost-relay': '#0284c7', mieru: '#059669', sudoku: '#059669', anytls: '#0d9488',
     ssh: '#ef4444', trusttunnel: '#64748b'
 };
@@ -1669,13 +1671,37 @@ const PROTO_INFO = {
         gfw: { level: '低', color: 'var(--success)' },
         exp: 'Mihomo 率先支持的潜力新星。完全遵循标准规范，审查系统很难将其与正常浏览分离，被寄予厚望。'
     },
+    naive: {
+        name: 'Naive',
+        desc: '基于 HTTP CONNECT 的代理协议，可使用 HTTPS、HTTP 或 QUIC 承载连接，并支持 ECH 与 UDP-over-TCP。',
+        pro: '可复用常见 HTTPS / HTTP 流量形态，支持 UDP over TCP',
+        con: '需要兼容的 Naive 服务端；UDP 转发还要求服务端支持 UoT',
+        gfw: { level: '未知', color: 'var(--muted)' },
+        exp: '适合已有 NaiveProxy 服务端的场景。协议类型、SNI、ECH 与隧道超时等参数需与服务端部署相匹配。'
+    },
     shadowquic: {
         name: 'ShadowQUIC',
-        desc: '结合了 Shadowsocks 思想与 QUIC 传输层的代理协议。',
-        pro: '兼具加密轻量与 QUIC 低延迟',
-        con: '生态非常小众',
-        gfw: { level: '中等', color: 'var(--warning)' },
-        exp: '极客尝鲜向协议，实际体验与其他 QUIC 类代理类似，依赖底层 UDP 网络质量。'
+        desc: '结合加密代理与 QUIC 传输层的协议，Mihomo 默认启用 JLS，无需单独配置 jls-opts。',
+        pro: '基于 QUIC，支持多种拥塞控制与数据报参数调优',
+        con: '生态相对小众，连接质量依赖底层 UDP 网络',
+        gfw: { level: '未知', color: 'var(--muted)' },
+        exp: '配置重点是认证信息、SNI、ALPN、QUIC 版本及拥塞控制参数；具体可用组合取决于服务端。'
+    },
+    easytier: {
+        name: 'EasyTier',
+        desc: '基于点对点网络与中继的去中心化虚拟组网方案，可将分散设备连接到同一 IPv4 overlay 网络。',
+        pro: '适合异地组网、内网穿透与私有网络互联，支持多种 peer 接入方式',
+        con: '需要配置网络名称、peer 或 listener；overlay 网络目前仅支持 IPv4',
+        gfw: { level: '未知', color: 'var(--muted)' },
+        exp: '这是组网类型而非传统公网代理。只有路由规则或策略组实际选中该节点时，EasyTier 网络才会启动。'
+    },
+    zerotier: {
+        name: 'ZeroTier',
+        desc: '基于 SDN 的虚拟组网方案，通过网络 ID 将设备加入同一逻辑局域网。',
+        pro: '适合跨设备私有网络互联，支持自定义 Planet、Orbit 与 IP 栈参数',
+        con: '需要可用的 ZeroTier 网络 ID 与网络基础设施，连通性受底层 UDP / NAT 环境影响',
+        gfw: { level: '未知', color: 'var(--muted)' },
+        exp: '这是 overlay 组网类型，不是通用的公网代理协议；配置时需提供 network ID，并按需设置 identity、Planet 或 Orbit。'
     },
     wireguard: {
         name: 'WireGuard',

@@ -63,7 +63,10 @@ const MINI_PROTO_INFO = {
   hysteria: { name: 'Hysteria (v1)', desc: '第一代多路复用协议，伪装弱，建议服务端升级 v2。', level: '高', color: 'var(--danger)' },
   tuic: { name: 'TUIC', desc: '基于 QUIC，主打 0-RTT 极速握手，非常依赖底层 UDP 质量。', level: '中等', color: 'var(--warning)' },
   masque: { name: 'Masque', desc: '基于 HTTP/3 标准的代理协议，深度无缝伪装，潜力新星。', level: '低', color: 'var(--success)' },
-  shadowquic: { name: 'ShadowQUIC', desc: '结合 SS 思想与 QUIC 传输层的代理协议，生态较小众。', level: '中等', color: 'var(--warning)' },
+  naive: { name: 'Naive', desc: '基于 HTTP CONNECT 的代理协议，支持 HTTPS / HTTP / QUIC，并可通过 UDP-over-TCP 转发 UDP。', level: '未知', color: 'var(--muted)' },
+  shadowquic: { name: 'ShadowQUIC', desc: '采用 QUIC 传输的加密代理协议，内置 JLS；连接质量依赖底层 UDP 网络。', level: '未知', color: 'var(--muted)' },
+  easytier: { name: 'EasyTier', desc: '基于虚拟网络的去中心化组网工具，适用于异地设备互联和内网穿透。', level: '未知', color: 'var(--muted)' },
+  zerotier: { name: 'ZeroTier', desc: '基于 SDN 的虚拟组网协议，通过网络 ID 将设备加入同一虚拟局域网。', level: '未知', color: 'var(--muted)' },
   wireguard: { name: 'WireGuard', desc: '现代 VPN 标准，明文特征明显，绝对不能用于跨境直连。', level: '致命', color: 'var(--danger)' },
   tailscale: { name: 'Tailscale', desc: '零信任 Mesh VPN，用于内网互联，跨境大流量极易被阻断。', level: '致命', color: 'var(--danger)' },
   openvpn: { name: 'OpenVPN', desc: '传统企业 VPN，握手特征太明显，已被审查系统彻底识别。', level: '必封', color: 'var(--danger)' },
@@ -646,7 +649,7 @@ const SCHEMA = [
             key: 'node-type',
             label: '协议筛选',
             type: 'chips',
-            hint: '留空=全部；推荐：VLESS / VMess / Trojan；谨慎：SS/SSR；不建议：Hysteria2 / TUIC；不稳定：HTTP / Socks5；实验性：openvpn',
+            hint: '留空=全部；可筛选 Naive、ShadowQUIC、EasyTier、ZeroTier 等 Mihomo 新增类型。',
             options: [
               'vmess',        // VMess
               'vless',        // VLESS
@@ -658,6 +661,10 @@ const SCHEMA = [
               'hysteria',     // Hysteria
               'hysteria2',    // Hysteria2
               'tuic',         // TUIC
+              'naive',        // Naive
+              'shadowquic',   // ShadowQUIC
+              'easytier',     // EasyTier
+              'zerotier',     // ZeroTier
               'wireguard',    // WireGuard
               'ssh',          // SSH
               'mieru',        // Mieru
