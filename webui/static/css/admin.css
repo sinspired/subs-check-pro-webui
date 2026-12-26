@@ -40,7 +40,7 @@
   --accent: #0ea5a0;
   --accent-light: rgba(14, 165, 160, 0.6);
   --accent-2: #09c7c1;
-  --theme-hover: rgba(245, 170, 11, 0.453);
+  --theme-hover: #0b817b;
   --muted: #646971;
   --muted-hard: rgba(144, 141, 141, 0.8);
   --success: #0fd056;
@@ -4217,3 +4217,33 @@ img.link-icon {
     margin: 4px 16px 4px;
   }
 }
+
+/* ── 小屏主题按钮：与卡片操作区右侧图标对齐 ── */
+@media (max-width: 768px) {
+  .theme-toggle {
+    margin-bottom: 0;
+    margin-right: 0;
+  }
+
+  #mainThemeToggle {
+    width: 60px;
+    min-width: 60px;
+    height: 44px;
+    padding: 0 10px 0 0;
+    gap: 0;
+    justify-content: flex-end;
+  }
+
+  #mainThemeToggle .icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* 中小屏卡片内容区比顶栏多 2px 内缩，补偿主题图标位置 */
+@media (min-width: 577px) and (max-width: 768px) {
+  header {
+    padding-right: 14px;
+  }
+}
+
