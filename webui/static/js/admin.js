@@ -978,14 +978,16 @@ import { initQuickPreview } from './cfg-quickpreview.js';
           updateToggleUI('stopping')
         } else if (fetching) {
           updateToggleUI('preparing')
-        } else if (processed === 0) {
+        } else if (processed === 0 && total === 0) {
           updateToggleUI('preparing')
         } else {
           updateToggleUI('checking')
         }
 
         // ==================== 阶段 1: 准备阶段 (Progress = 0 且非 fetching) ====================
-        const isPreparingPhase = processed === 0 && !forceClose && !successlimited && !processResults && !fetching;
+        // 进度为 0 不代表准备阶段：DNS 补充轮等阶段会重新从 0 开始计数。
+        // 只有总数也为 0 时才隐藏进度条，避免把“0/N”误判为“准备中”。
+        const isPreparingPhase = processed === 0 && total === 0 && !forceClose && !successlimited && !processResults && !fetching;
 
         if (isPreparingPhase) {
           switchUIState('preparing')
@@ -1018,7 +1020,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
         }
 
         // === 用缓存解决日志滚动导致的状态栏闪烁与冲突 ===
-        if (fetching || processed === 0) {
+        if (fetching || (processed === 0 && total === 0)) {
           let stats = parseSubStats(lastLogLines)
 
           // 如果解析到了新数据，更新缓存；否则尝试读取缓存 (防止日志超100行被截断引发覆盖冲突)
@@ -1303,7 +1305,7 @@ import { initQuickPreview } from './cfg-quickpreview.js';
 
     // --- 1. 状态管理（保留 startTime 用于 title 显示） ---
     if (checking) {
-      if (!state.isRunning || processed === 0 ||
+      if (!state.isRunning ||
         (serverStartTime && Math.abs(state.startTime - serverStartTime) > 1000)) {
         state.isRunning = true
         state.startTime = serverStartTime || now
