@@ -63,10 +63,11 @@ const MINI_PROTO_INFO = {
   hysteria: { name: 'Hysteria (v1)', desc: '第一代多路复用协议，伪装弱，建议服务端升级 v2。', level: '高', color: 'var(--danger)' },
   tuic: { name: 'TUIC', desc: '基于 QUIC，主打 0-RTT 极速握手，非常依赖底层 UDP 质量。', level: '中等', color: 'var(--warning)' },
   masque: { name: 'Masque', desc: '基于 HTTP/3 标准的代理协议，深度无缝伪装，潜力新星。', level: '低', color: 'var(--success)' },
-  naive: { name: 'Naive', desc: '基于 HTTP CONNECT 的代理协议，支持 HTTPS / HTTP / QUIC，并可通过 UDP-over-TCP 转发 UDP。', level: '未知', color: 'var(--muted)' },
-  shadowquic: { name: 'ShadowQUIC', desc: '采用 QUIC 传输的加密代理协议，内置 JLS；连接质量依赖底层 UDP 网络。', level: '未知', color: 'var(--muted)' },
-  easytier: { name: 'EasyTier', desc: '基于虚拟网络的去中心化组网工具，适用于异地设备互联和内网穿透。', level: '未知', color: 'var(--muted)' },
-  zerotier: { name: 'ZeroTier', desc: '基于 SDN 的虚拟组网协议，通过网络 ID 将设备加入同一虚拟局域网。', level: '未知', color: 'var(--muted)' },
+  naive: { name: 'Naive', desc: '基于 HTTP CONNECT 的代理协议，支持 HTTPS / HTTP / QUIC，并可通过 UDP-over-TCP 转发 UDP。', level: '较低', color: 'var(--success)' },
+  shadowquic: { name: 'ShadowQUIC', desc: '采用 QUIC 传输的加密代理协议，内置 JLS；连接质量依赖底层 UDP 网络。', level: '中等', color: 'var(--warning)' },
+  easytier: { name: 'EasyTier', desc: '基于虚拟网络的去中心化组网工具，适用于异地设备互联和内网穿透。', level: '较高', color: 'var(--danger)' },
+  zerotier: { name: 'ZeroTier', desc: '基于 SDN 的虚拟组网协议，通过网络 ID 将设备加入同一虚拟局域网。', level: '较高', color: 'var(--danger)' },
+  tsubasa: { name: 'Tsubasa', desc: '面向弱网环境的 UDP 隧道与 VPN，支持多路径传输、丢包恢复和乱序重组，可承载应用 UDP 流量或整机 IP 流量。', level: '中等', color: 'var(--warning)'},
   wireguard: { name: 'WireGuard', desc: '现代 VPN 标准，明文特征明显，绝对不能用于跨境直连。', level: '致命', color: 'var(--danger)' },
   tailscale: { name: 'Tailscale', desc: '零信任 Mesh VPN，用于内网互联，跨境大流量极易被阻断。', level: '致命', color: 'var(--danger)' },
   openvpn: { name: 'OpenVPN', desc: '传统企业 VPN，握手特征太明显，已被审查系统彻底识别。', level: '必封', color: 'var(--danger)' },
@@ -79,7 +80,7 @@ const MINI_PROTO_INFO = {
   http: { name: 'HTTP', desc: '最古老的标准代理协议，无隐蔽抗审查能力，仅限局域网分发。', level: '必封', color: 'var(--danger)' },
   https: { name: 'HTTPS', desc: 'HTTP 协议，但加上了 tls，有一定争议，不稳定。', level: '较高', color: 'var(--warning)' },
   socks5: { name: 'Socks5', desc: '网络层标准代理，不加密无混淆，绝对不可暴露在公网用于跨境。', level: '必封', color: 'var(--danger)' },
-  trusttunnel: { name: 'TrustTunnel', desc: '小众高性能隧道协议，支持底层复用。', level: '未知', color: 'var(--muted)' }
+  trusttunnel: { name: 'TrustTunnel', desc: '小众高性能隧道协议，支持底层复用。', level: '中等', color: 'var(--warning)' }
 };
 
 const MINI_PLATFORM_INFO = {
@@ -665,6 +666,7 @@ const SCHEMA = [
               'shadowquic',   // ShadowQUIC
               'easytier',     // EasyTier
               'zerotier',     // ZeroTier
+              'tsubasa ',      // Tsubasa
               'wireguard',    // WireGuard
               'ssh',          // SSH
               'mieru',        // Mieru

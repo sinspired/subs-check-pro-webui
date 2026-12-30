@@ -1588,7 +1588,7 @@ function renderGeo(ga) {
 const PROTO_COLORS = {
     vless: '#0ea5a0', vmess: '#d97706', trojan: '#7c3aed', ss: '#2563eb', ssr: '#1d4ed8',
     http: '#059669', https: '#059669', socks5: '#64748b', hysteria: '#db2777', hysteria2: '#be185d', tuic: '#0891b2',
-    masque: '#10b981', naive: '#0d9488', shadowquic: '#d97706',
+    masque: '#10b981', naive: '#0d9488', shadowquic: '#d97706',  tsubasa: '#4f46e5',
     easytier: '#2563eb', zerotier: '#64748b',
     wireguard: '#ef4444', tailscale: '#ef4444', openvpn: '#ef4444',
     snell: '#ea580c', 'gost-relay': '#0284c7', mieru: '#059669', sudoku: '#059669', anytls: '#0d9488',
@@ -1676,7 +1676,7 @@ const PROTO_INFO = {
         desc: '基于 HTTP CONNECT 的代理协议，可使用 HTTPS、HTTP 或 QUIC 承载连接，并支持 ECH 与 UDP-over-TCP。',
         pro: '可复用常见 HTTPS / HTTP 流量形态，支持 UDP over TCP',
         con: '需要兼容的 Naive 服务端；UDP 转发还要求服务端支持 UoT',
-        gfw: { level: '未知', color: 'var(--muted)' },
+        gfw: { level: '较低', color: 'var(--success)' },
         exp: '适合已有 NaiveProxy 服务端的场景。协议类型、SNI、ECH 与隧道超时等参数需与服务端部署相匹配。'
     },
     shadowquic: {
@@ -1684,7 +1684,7 @@ const PROTO_INFO = {
         desc: '结合加密代理与 QUIC 传输层的协议，Mihomo 默认启用 JLS，无需单独配置 jls-opts。',
         pro: '基于 QUIC，支持多种拥塞控制与数据报参数调优',
         con: '生态相对小众，连接质量依赖底层 UDP 网络',
-        gfw: { level: '未知', color: 'var(--muted)' },
+        gfw: { level: '中等', color: 'var(--warning)' },
         exp: '配置重点是认证信息、SNI、ALPN、QUIC 版本及拥塞控制参数；具体可用组合取决于服务端。'
     },
     easytier: {
@@ -1692,7 +1692,7 @@ const PROTO_INFO = {
         desc: '基于点对点网络与中继的去中心化虚拟组网方案，可将分散设备连接到同一 IPv4 overlay 网络。',
         pro: '适合异地组网、内网穿透与私有网络互联，支持多种 peer 接入方式',
         con: '需要配置网络名称、peer 或 listener；overlay 网络目前仅支持 IPv4',
-        gfw: { level: '未知', color: 'var(--muted)' },
+        gfw: { level: '较高', color: 'var(--danger)' },
         exp: '这是组网类型而非传统公网代理。只有路由规则或策略组实际选中该节点时，EasyTier 网络才会启动。'
     },
     zerotier: {
@@ -1700,8 +1700,16 @@ const PROTO_INFO = {
         desc: '基于 SDN 的虚拟组网方案，通过网络 ID 将设备加入同一逻辑局域网。',
         pro: '适合跨设备私有网络互联，支持自定义 Planet、Orbit 与 IP 栈参数',
         con: '需要可用的 ZeroTier 网络 ID 与网络基础设施，连通性受底层 UDP / NAT 环境影响',
-        gfw: { level: '未知', color: 'var(--muted)' },
+        gfw: { level: '较高', color: 'var(--danger)' },
         exp: '这是 overlay 组网类型，不是通用的公网代理协议；配置时需提供 network ID，并按需设置 identity、Planet 或 Orbit。'
+    },
+    tsubasa: {
+    name: 'Tsubasa',
+    desc: '面向弱网链路的 UDP 隧道与 VPN 工具，可承载单个应用的 UDP 流量或整机 IP 流量。',
+    pro: '支持 FEC 前向纠错、多路径传输、丢包恢复、乱序重组与数据包尺寸规避，并支持 QUIC 外观伪装及 TCP 传输回退',
+    con: '需要在通信两端部署对应组件并配置共享密码与服务器地址；完整 VPN 功能需要配置虚拟网卡、路由及服务端参数',
+    gfw: { level: '中等', color: 'var(--warning)' },
+    exp: '这是独立的 UDP 隧道与 VPN 工具，而非传统代理协议。支持 tsubasa-client/server 转发单应用 UDP 流量，也可通过 tsubasa-tun 建立全设备 VPN 隧道；适合跨境弱网、丢包和多路径网络环境。'
     },
     wireguard: {
         name: 'WireGuard',
