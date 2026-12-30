@@ -3369,7 +3369,6 @@ function renderConfig(ci, ga, sr, sb, cfg, report = {}) {
         { k: 'Github 密钥', v: hasGhToken ? '已配置' : '未配置', cls: hasGhToken ? 'ok' : 'warn' },
         { k: '通知渠道', v: hasNotify ? '已配置' : '未配置', cls: hasNotify ? 'ok' : 'warn' },
         { k: '流媒体检测', v: mediaCheck ? '开启' : '关闭', cls: mediaCheck ? 'ok' : 'warn' },
-        { k: '检测平台', v: configuredPlatforms.length ? configuredPlatforms.join('、') : '未指定' },
         { k: '测速功能', v: speedTestUrl ? '已启用' : '关闭', cls: speedTestUrl ? 'ok' : 'warn' },
         { k: '自动更新', v: autoUpdate ? '开启' : '关闭', cls: autoUpdate ? 'ok' : 'warn' },
         { k: '加载上次检测结果', v: useLastResult ? '开启' : '关闭', cls: useLastResult ? 'ok' : 'warn' },
